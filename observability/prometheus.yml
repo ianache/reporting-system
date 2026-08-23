@@ -5,7 +5,7 @@ scrape_configs:
   - job_name: reporting-service
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ['host.docker.internal:8090']
+      - targets: ['${REPORTING_SERVICE_HOST:-host.docker.internal}:${REPORTING_SERVICE_PORT:-8090}']
   - job_name: cube
     metrics_path: /metrics
     static_configs:

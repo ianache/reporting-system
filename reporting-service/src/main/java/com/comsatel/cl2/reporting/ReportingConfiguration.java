@@ -11,6 +11,7 @@ import com.comsatel.cl2.reporting.security.SecurityContextResolver;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Tracer;
 
 @Configuration
@@ -29,8 +30,9 @@ public class ReportingConfiguration {
     SemanticProvider semanticProvider(
             @Value("${app.cube.base-url:http://localhost:4000}") String baseUrl,
             @Value("${app.cube.api-secret:phase0-secret}") String apiSecret,
-            Tracer tracer) {
-        return new CubeSemanticProvider(new HttpCubeClient(baseUrl, apiSecret, tracer), new CubeQueryMapper());
+            Tracer tracer,
+            MeterRegistry meterRegistry) {
+        return new CubeSemanticProvider(new HttpCubeClient(baseUrl, apiSecret, tracer, meterRegistry), new CubeQueryMapper());
     }
 
     @Bean

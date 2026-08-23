@@ -32,8 +32,12 @@ function Get-ErrorCode($Exception) {
     $response = $Exception.Exception.Response
     if ($null -eq $response) { return $null }
     try {
-        $reader = New-Object IO.StreamReader($response.GetResponseStream())
-        $body = $reader.ReadToEnd()
+        if ($null -ne $response.Content) {
+            $body = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        } else {
+            $reader = New-Object IO.StreamReader($response.GetResponseStream())
+            $body = $reader.ReadToEnd()
+        }
         if (-not [string]::IsNullOrWhiteSpace($body)) { return ($body | ConvertFrom-Json).code }
     } catch { return $null }
     return $null

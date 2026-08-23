@@ -1,3 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tempo-config
+  namespace: cl2-reporting
+data:
+  tempo.yml: |
+    server:
+      http_listen_port: 3200
+    distributor:
+      receivers:
+        otlp:
+          protocols:
+            grpc:
+              endpoint: 0.0.0.0:4317
+            http:
+              endpoint: 0.0.0.0:4318
+    storage:
+      trace:
+        backend: local
+        local:
+          path: /tmp/tempo/blocks
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -26,11 +49,17 @@ spec:
           image: grafana/tempo:latest
           args: [-config.file=/etc/tempo/tempo.yml]
           ports: [{ containerPort: 4318 }]
+          volumeMounts:
+            - name: tempo-config
+              mountPath: /etc/tempo/tempo.yml
+              subPath: tempo.yml
           readinessProbe: { tcpSocket: { port: 4318 }, initialDelaySeconds: 10 }
           livenessProbe: { tcpSocket: { port: 4318 }, initialDelaySeconds: 30 }
       volumes:
         - name: prometheus-config
           configMap: { name: prometheus-config }
+        - name: tempo-config
+          configMap: { name: tempo-config }
 ---
 apiVersion: v1
 kind: Service

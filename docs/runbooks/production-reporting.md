@@ -39,6 +39,17 @@ kubectl -n cl2-reporting rollout status deploy/cube-refresh-worker
 kubectl -n cl2-reporting logs deploy/cube-refresh-worker --since=15m
 ```
 
+The worker probes only confirm that its Cube/Node process is alive; they do not
+claim a pre-aggregation completed. Run the repository refresh script from an
+approved operator workstation and confirm its `done` output and the
+`reporting_preaggregation_refresh_last_success` Pushgateway/Prometheus metric:
+
+```powershell
+$env:REPORTING_TENANT_IDS = 'TENANT-A,TENANT-B'
+$env:CUBE_BASE_URL = 'http://localhost:4000'
+pwsh -File tests/operations/refresh-preaggregations.ps1
+```
+
 To restart one Cube replica without dropping the proxy endpoint, delete one pod
 and wait for its replacement to become ready:
 
@@ -46,6 +57,25 @@ and wait for its replacement to become ready:
 kubectl -n cl2-reporting get pods -l app=cube
 kubectl -n cl2-reporting delete pod <one-cube-pod>
 kubectl -n cl2-reporting wait --for=condition=Ready pod -l app=cube --timeout=180s
+```
+
+## Release, configuration, and pause/resume commands
+
+Use immutable image tags. Patch an image, wait for its rollout, and preserve
+the prior ReplicaSet before moving to the next component. Configuration changes
+require applying the ConfigMap and restarting consumers because environment
+variables are read at pod start.
+
+```powershell
+kubectl -n cl2-reporting set image deployment/reporting-service reporting-service=registry.example.com/cl2/reporting-service:<tag>
+kubectl -n cl2-reporting set image deployment/cube cube=cubejs/cube:<tag>
+kubectl -n cl2-reporting rollout status deployment/reporting-service
+kubectl -n cl2-reporting rollout status deployment/cube
+kubectl apply -f k8s/configmap.yaml
+kubectl -n cl2-reporting rollout restart deployment/reporting-service deployment/cube deployment/cube-refresh-worker
+# Pause scheduled refreshes, then resume after dependency recovery.
+kubectl -n cl2-reporting scale deployment/cube-refresh-worker --replicas=0
+kubectl -n cl2-reporting scale deployment/cube-refresh-worker --replicas=1
 ```
 
 ## Rollout and rollback
@@ -72,6 +102,38 @@ integrity before resuming Trino and Cube. ClickHouse failure: treat HOT results
 as unavailable/stale, verify reporting returns its typed storage failure, restore
 ClickHouse, and validate tenant-filtered HOT freshness before re-enabling it.
 
+Use the following executable checks and recovery steps. The dependency Services
+are ExternalName placeholders in this template, so run platform restart commands
+only for the owning namespace/team after collecting the evidence below.
+
+```powershell
+# Reporting service health and its dependency DNS from the same namespace.
+kubectl -n cl2-reporting port-forward svc/reporting-service 8080:8080
+Invoke-RestMethod http://localhost:8080/actuator/health
+kubectl -n cl2-reporting run dns-check --rm -it --restart=Never --image=busybox:1.36 -- nslookup trino
+kubectl -n cl2-reporting run trino-query --rm -it --restart=Never --image=trinodb/trino:latest -- trino --server http://trino:8080 --execute 'SELECT 1'
+
+# Cube: inspect and restart one replica; the Nginx health endpoint stays available.
+kubectl -n cl2-reporting logs deployment/cube --tail=200
+kubectl -n cl2-reporting delete pod (kubectl -n cl2-reporting get pod -l app=cube -o jsonpath='{.items[0].metadata.name}')
+kubectl -n cl2-reporting rollout status deployment/cube
+
+# Trino: pause refreshes, validate DNS/query after the platform owner recovers it, then resume.
+kubectl -n cl2-reporting scale deployment/cube-refresh-worker --replicas=0
+kubectl -n cl2-reporting get svc trino -o yaml
+# Owner recovery command: kubectl -n <platform-namespace> rollout restart deployment/trino
+kubectl -n cl2-reporting scale deployment/cube-refresh-worker --replicas=1
+
+# MinIO: keep refreshes paused, verify S3/DNS after owner recovery, then verify Trino query.
+kubectl -n cl2-reporting run minio-dns --rm -it --restart=Never --image=busybox:1.36 -- nslookup minio
+# Owner recovery command: kubectl -n <platform-namespace> rollout restart statefulset/minio
+
+# ClickHouse: check the typed reporting failure, recover platform ClickHouse, then recheck health.
+kubectl -n cl2-reporting run clickhouse-dns --rm -it --restart=Never --image=busybox:1.36 -- nslookup clickhouse
+# Owner recovery command: kubectl -n <platform-namespace> rollout restart statefulset/clickhouse
+Invoke-RestMethod http://localhost:8080/actuator/health
+```
+
 ## Recovery SLO and evidence
 
 Measure recovery from the first failed health check to the first successful
@@ -82,3 +144,14 @@ describe/events, Cube/Trino/MinIO/ClickHouse logs, Prometheus target status and
 query latency, Tempo trace IDs, refresh-worker output, and the tenant-isolation
 query result. Store these with the change/incident identifier and mark any
 missing evidence explicitly.
+
+```powershell
+$incidentStart = Get-Date
+kubectl -n cl2-reporting get pods -o wide | Tee-Object evidence-pods.txt
+kubectl -n cl2-reporting get events --sort-by=.lastTimestamp | Tee-Object evidence-events.txt
+kubectl -n cl2-reporting rollout history deployment/reporting-service | Tee-Object evidence-rollout.txt
+kubectl -n cl2-reporting logs deployment/cube-refresh-worker --since=30m | Tee-Object evidence-refresh.txt
+# Record the timestamp of the first successful tenant-scoped query as $recoveredAt.
+$recoveredAt = Get-Date
+"recovery_seconds=$([int]($recoveredAt - $incidentStart).TotalSeconds)" | Tee-Object evidence-slo.txt
+```

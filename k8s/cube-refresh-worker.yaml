@@ -30,8 +30,10 @@ spec:
           volumeMounts:
             - name: cube-schema
               mountPath: /cube/conf
-          readinessProbe: { exec: { command: [node, -e, process.exit(0)] }, initialDelaySeconds: 15 }
-          livenessProbe: { exec: { command: [node, -e, process.exit(0)] }, initialDelaySeconds: 30 }
+          # Cube refresh workers have no dedicated health endpoint. These probes verify
+          # that the worker process is still PID 1; refresh completion is checked separately.
+          readinessProbe: { exec: { command: [sh, -ec, "test -r /proc/1/cmdline && tr '\\000' ' ' < /proc/1/cmdline | grep -Eq '(node|cube)' "] }, initialDelaySeconds: 15 }
+          livenessProbe: { exec: { command: [sh, -ec, "test -r /proc/1/cmdline && tr '\\000' ' ' < /proc/1/cmdline | grep -Eq '(node|cube)' "] }, initialDelaySeconds: 30 }
       volumes:
         - name: cube-schema
           configMap: { name: cube-schema }

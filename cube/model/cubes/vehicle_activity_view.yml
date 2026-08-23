@@ -17,7 +17,7 @@ views:
       - join_path: unit_daily_activity.trip_summary
         includes:
           - trip_count
-      - join_path: unit_daily_activity.alert_summary
+      - join_path: unit_daily_activity.alert_daily_summary
         includes:
           - alert_count
     access_policy:

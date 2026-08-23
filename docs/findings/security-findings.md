@@ -33,14 +33,19 @@ status: pass
 - `queryRewrite` always appends the tenant filter and rejects requests without a tenant context.
 - A direct Cube request carrying a Tenant-A JWT and a conflicting Tenant-B filter returned zero rows for the conflict.
 - `vehicle_activity_view` adds a native Cube row policy based on
-  `securityContext.tenant_id`; the application rewrite remains the required
-  defense in depth.
+  `securityContext.tenant_id` and uses an alert-type-safe daily aggregate;
+  the application rewrite remains the required defense in depth.
 
 ## Evidence
 
-- Focused production-claims tests: 6 passing (`ProductionClaimsMappingTest`,
-  `SecurityContextResolverTest`, and `CubeSecurityContextMapperTest`).
-- Integration tests: 7 passing through Cube/Trino.
+- Focused authorization, bean-path, and mapping tests: 11 passing
+  (`ApplicationContextTest`, `ProductionClaimsMappingTest`,
+  `SecurityContextResolverTest`, `CubeSecurityContextMapperTest`, and
+  `CubeQueryMapperTest`).
+- Full Maven unit suite: 30 passing.
+- Cube/Trino integration: historical seven-test foundation result; the
+  multi-alert-type fixture has not been rerun against the currently reachable
+  Cube deployment because it does not expose `vehicle_activity_view`.
 - Foundation Trino verification: PASS with four seeded rows across Tenant A (A11, A12, A21) and Tenant B (B11).
 - Foundation Cube verification: PASS.
 - Keycloak token verification: historical foundation PASS; this task did not
@@ -53,5 +58,6 @@ status: pass
 **PARTIAL for production authorization evidence.** No cross-tenant rows were
 observed in the existing backend and direct Cube query-rewrite evidence, and
 the configurable production-claim mapping is unit tested. The new native Cube
-policy and joined-view query still require a live Compose/Trino execution before
-they can be marked PASS.
+policy and joined-view query are covered by
+`tests/foundation/verify-vehicle-activity-view.ps1`, but still require a live
+Compose/Trino execution before they can be marked PASS.

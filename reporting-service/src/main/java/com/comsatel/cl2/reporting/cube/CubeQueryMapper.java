@@ -24,7 +24,7 @@ public final class CubeQueryMapper {
             case "idle.total" -> "unit_daily_activity.idle_seconds";
             case "event.count" -> "unit_daily_activity.event_count";
             case "trip.count" -> "trip_summary.trip_count";
-            case "alert.count" -> "alert_summary.alert_count";
+            case "alert.count" -> "alert_daily_summary.alert_count";
             default -> throw new IllegalArgumentException("Unsupported semantic metric: " + metric.id());
         };
     }

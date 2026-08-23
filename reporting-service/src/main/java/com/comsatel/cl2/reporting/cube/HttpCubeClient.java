@@ -199,7 +199,7 @@ public final class HttpCubeClient implements CubeClient {
             case "unit_daily_activity.event_count" -> "event.count";
             case "unit_daily_activity.activity_date" -> "calendar.day";
             case "trip_summary.trip_count" -> "trip.count";
-            case "alert_summary.alert_count" -> "alert.count";
+            case "alert_daily_summary.alert_count" -> "alert.count";
             case "alert_summary.alert_type" -> "alert.type";
             default -> cubeMember;
         };

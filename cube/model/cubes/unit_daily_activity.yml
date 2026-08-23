@@ -5,8 +5,11 @@ cubes:
       - name: trip_summary
         relationship: many_to_one
         sql: "{CUBE}.tenant_id = {trip_summary.tenant_id} AND {CUBE}.unit_id = {trip_summary.unit_id} AND {CUBE}.activity_date = {trip_summary.activity_date}"
-      - name: alert_summary
+      - name: alert_daily_summary
         relationship: many_to_one
+        sql: "{CUBE}.tenant_id = {alert_daily_summary.tenant_id} AND {CUBE}.unit_id = {alert_daily_summary.unit_id} AND {CUBE}.activity_date = {alert_daily_summary.activity_date}"
+      - name: alert_summary
+        relationship: one_to_many
         sql: "{CUBE}.tenant_id = {alert_summary.tenant_id} AND {CUBE}.unit_id = {alert_summary.unit_id} AND {CUBE}.activity_date = {alert_summary.activity_date}"
     measures:
       - name: total_distance
@@ -43,7 +46,7 @@ cubes:
         measures:
           - total_distance
           - trip_summary.trip_count
-          - alert_summary.alert_count
+          - alert_daily_summary.alert_count
         dimensions:
           - tenant_id
           - customer_id

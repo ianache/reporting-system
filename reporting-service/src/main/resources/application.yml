@@ -14,10 +14,10 @@ app:
       issuer-uri: ${KEYCLOAK_ISSUER_URI:https://oauth2.qa.comsatel.com.pe/realms/microservicios}
       jwks-uri: ${KEYCLOAK_JWKS_URI:https://oauth2.qa.comsatel.com.pe/realms/microservicios/protocol/openid-connect/certs}
     claims:
-      tenant-id: ${REPORTING_TENANT_CLAIM:tenant_id}
-      distributor-ids: ${REPORTING_DISTRIBUTOR_IDS_CLAIM:distributor_ids}
-      customer-ids: ${REPORTING_CUSTOMER_IDS_CLAIM:customer_ids}
-      unit-ids: ${REPORTING_UNIT_IDS_CLAIM:unit_ids}
+      tenant-id: ${REPORTING_TENANT_CLAIM:}
+      distributor-ids: ${REPORTING_DISTRIBUTOR_IDS_CLAIM:}
+      customer-ids: ${REPORTING_CUSTOMER_IDS_CLAIM:}
+      unit-ids: ${REPORTING_UNIT_IDS_CLAIM:}
 
 management:
   tracing:

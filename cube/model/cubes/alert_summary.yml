@@ -7,7 +7,7 @@ cubes:
         sql: alert_count
     dimensions:
       - name: alert_key
-        sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+        sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR), '-', {CUBE}.alert_type)"
         type: string
         primary_key: true
         public: false
@@ -26,3 +26,30 @@ cubes:
       - name: alert_type
         sql: alert_type
         type: string
+  - name: alert_daily_summary
+    sql: >
+      SELECT tenant_id, customer_id, unit_id, activity_date, SUM(alert_count) AS alert_count
+      FROM alert_summary
+      GROUP BY tenant_id, customer_id, unit_id, activity_date
+    measures:
+      - name: alert_count
+        type: sum
+        sql: alert_count
+    dimensions:
+      - name: alert_daily_key
+        sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+        type: string
+        primary_key: true
+        public: false
+      - name: tenant_id
+        sql: tenant_id
+        type: string
+      - name: customer_id
+        sql: customer_id
+        type: string
+      - name: unit_id
+        sql: unit_id
+        type: string
+      - name: activity_date
+        sql: activity_date
+        type: time

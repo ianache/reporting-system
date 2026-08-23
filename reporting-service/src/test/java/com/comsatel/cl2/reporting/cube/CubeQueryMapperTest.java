@@ -40,6 +40,6 @@ class CubeQueryMapperTest {
         var cubeQuery = new CubeQueryMapper().toCubeQuery(query);
 
         assertThat(cubeQuery.measures()).containsExactly(
-                "trip_summary.trip_count", "alert_summary.alert_count");
+                "trip_summary.trip_count", "alert_daily_summary.alert_count");
     }
 }

@@ -23,11 +23,12 @@ public class ReportingConfiguration {
 
     @Bean
     SecurityContextResolver securityContextResolver(
-            @Value("${app.security.claims.tenant-id:tenant_id}") String tenantClaim,
-            @Value("${app.security.claims.distributor-ids:distributor_ids}") String distributorIdsClaim,
-            @Value("${app.security.claims.customer-ids:customer_ids}") String customerIdsClaim,
-            @Value("${app.security.claims.unit-ids:unit_ids}") String unitIdsClaim) {
-        return new SecurityContextResolver(tenantClaim, distributorIdsClaim, customerIdsClaim, unitIdsClaim);
+            @Value("${app.security.claims.tenant-id:}") String tenantClaim,
+            @Value("${app.security.claims.distributor-ids:}") String distributorIdsClaim,
+            @Value("${app.security.claims.customer-ids:}") String customerIdsClaim,
+            @Value("${app.security.claims.unit-ids:}") String unitIdsClaim) {
+        return SecurityContextResolver.withConfiguredClaims(
+                tenantClaim, distributorIdsClaim, customerIdsClaim, unitIdsClaim);
     }
 
     @Bean

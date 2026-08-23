@@ -48,7 +48,7 @@ class CubeSemanticProviderIT {
         var a11 = result.rows().stream().filter(row -> row.get("unit.id").equals("A11")).findFirst().orElseThrow();
         assertThat(a11).containsEntry("distance.total", 10.0)
                 .containsEntry("trip.count", 3L)
-                .containsEntry("alert.count", 5L);
+                .containsEntry("alert.count", 7L);
     }
 
     @Test
@@ -61,7 +61,7 @@ class CubeSemanticProviderIT {
         var customerA1 = result.rows().stream().filter(row -> row.get("customer.id").equals("CUSTOMER-A1")).findFirst().orElseThrow();
         assertThat(customerA1).containsEntry("customer.id", "CUSTOMER-A1")
                 .containsEntry("distance.total", 30.0).containsEntry("trip.count", 5L)
-                .containsEntry("alert.count", 6L);
+                .containsEntry("alert.count", 8L);
     }
 
     @Test
@@ -69,7 +69,7 @@ class CubeSemanticProviderIT {
         var result = execute(List.of(new SemanticDimension("unit.id"), new SemanticDimension("alert.type")),
                 List.of(new SemanticMetric("alert.count")), List.of());
 
-        assertThat(result.rows()).hasSize(3);
+        assertThat(result.rows()).hasSize(4);
         assertThat(result.rows()).extracting(row -> row.get("alert.type"))
                 .contains("SPEEDING", "IDLE");
     }
@@ -83,7 +83,7 @@ class CubeSemanticProviderIT {
 
         var a11 = result.rows().stream().filter(row -> row.get("unit.id").equals("A11")).findFirst().orElseThrow();
         assertThat(a11).containsEntry("speed.maximum", 80.0).containsEntry("speed.average", 45.0)
-                .containsEntry("idle.total", 120L).containsEntry("alert.count", 5L);
+                .containsEntry("idle.total", 120L).containsEntry("alert.count", 7L);
     }
 
     @Test

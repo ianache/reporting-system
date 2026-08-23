@@ -8,22 +8,32 @@ import java.util.Map;
 import java.util.Set;
 
 public final class SecurityContextResolver {
+    private static final String[] DEFAULT_TENANT_CLAIMS = {"tenant_id", "tenantId", "detalle.tenant_id"};
+    private static final String[] DEFAULT_DISTRIBUTOR_IDS_CLAIMS = {"distributor_ids", "distributor_id"};
+    private static final String[] DEFAULT_CUSTOMER_IDS_CLAIMS = {"customer_ids", "customer_id"};
+    private static final String[] DEFAULT_UNIT_IDS_CLAIMS = {"unit_ids", "unit_id"};
     private final String[] tenantClaims;
     private final String[] distributorIdsClaims;
     private final String[] customerIdsClaims;
     private final String[] unitIdsClaims;
 
     public SecurityContextResolver() {
-        this(new String[]{"tenant_id", "tenantId", "detalle.tenant_id"},
-                new String[]{"distributor_ids", "distributor_id"},
-                new String[]{"customer_ids", "customer_id"},
-                new String[]{"unit_ids", "unit_id"});
+        this(DEFAULT_TENANT_CLAIMS, DEFAULT_DISTRIBUTOR_IDS_CLAIMS,
+                DEFAULT_CUSTOMER_IDS_CLAIMS, DEFAULT_UNIT_IDS_CLAIMS);
     }
 
     public SecurityContextResolver(String tenantClaim, String distributorIdsClaim,
                                    String customerIdsClaim, String unitIdsClaim) {
         this(new String[]{tenantClaim}, new String[]{distributorIdsClaim},
                 new String[]{customerIdsClaim}, new String[]{unitIdsClaim});
+    }
+
+    public static SecurityContextResolver withConfiguredClaims(String tenantClaim, String distributorIdsClaim,
+                                                                String customerIdsClaim, String unitIdsClaim) {
+        return new SecurityContextResolver(configuredOrDefault(tenantClaim, DEFAULT_TENANT_CLAIMS),
+                configuredOrDefault(distributorIdsClaim, DEFAULT_DISTRIBUTOR_IDS_CLAIMS),
+                configuredOrDefault(customerIdsClaim, DEFAULT_CUSTOMER_IDS_CLAIMS),
+                configuredOrDefault(unitIdsClaim, DEFAULT_UNIT_IDS_CLAIMS));
     }
 
     private SecurityContextResolver(String[] tenantClaims, String[] distributorIdsClaims,
@@ -52,6 +62,10 @@ public final class SecurityContextResolver {
             if (name == null || name.isBlank()) throw new IllegalArgumentException("A claim name is required");
         }
         return names.clone();
+    }
+
+    private static String[] configuredOrDefault(String configured, String[] defaults) {
+        return configured == null || configured.isBlank() ? defaults : new String[]{configured};
     }
 
     private String firstString(Jwt jwt, String... names) {

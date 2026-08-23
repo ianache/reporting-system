@@ -72,17 +72,25 @@ class HttpCubeClientObservabilityTest {
     }
 
     @Test
-    void canonicalizesRawAlertTypeResultsToAlertCount() throws Exception {
+    void canonicalizesRawAndDailyAlertResultsToAlertCount() throws Exception {
         var observability = observability();
         startServer(Map.of(), """
-                {"data":[{"alert_summary.alert_type":"SPEEDING","alert_summary.alert_count":"5"}]}
+                {"data":[
+                  {"alert_summary.alert_type":"SPEEDING","alert_summary.alert_count":"5"},
+                  {"alert_daily_summary.alert_count":"7"}
+                ]}
                 """);
 
         var result = client(observability).execute(
-                new CubeQuery(List.of("alert_summary.alert_count"), List.of("alert_summary.alert_type"), List.of()),
+                new CubeQuery(
+                        List.of("alert_summary.alert_count", "alert_daily_summary.alert_count"),
+                        List.of("alert_summary.alert_type"),
+                        List.of()),
                 securityContext());
 
-        assertThat(result.rows()).containsExactly(Map.of("alert.type", "SPEEDING", "alert.count", 5L));
+        assertThat(result.rows()).containsExactly(
+                Map.of("alert.type", "SPEEDING", "alert.count", 5L),
+                Map.of("alert.count", 7L));
     }
 
     private HttpCubeClient client(Observability observability) {

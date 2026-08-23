@@ -13,6 +13,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -27,6 +28,9 @@ class HotQueryClientTest {
     private static final DateTimeFormatter CLICKHOUSE_MILLIS = DateTimeFormatter
             .ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
             .withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter CLICKHOUSE_LIMA_MILLIS = DateTimeFormatter
+            .ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
+            .withZone(ZoneId.of("America/Lima"));
 
     private HttpServer server;
     private final List<String> queries = new ArrayList<>();
@@ -61,6 +65,26 @@ class HotQueryClientTest {
 
         assertThat(result.latestEventAt()).isEqualTo(latest);
         assertThat(result.consistency()).isEqualTo(HotQueryResult.Consistency.STALE);
+    }
+
+    @Test
+    void requestsUtcLatestEventRepresentationSoNonUtcClickHouseSessionsDoNotShiftFreshness() throws Exception {
+        var latest = Instant.now().minusSeconds(30).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+        startServer(exchange -> {
+            var query = query(exchange);
+            if (query.contains("formatDateTime(max(event_time), '%FT%T.%fZ', 'UTC') AS latest_event_at")) {
+                respond(exchange, 200, "{\"data\":[{\"latest_event_at\":\"" + latest + "\"}]}");
+            } else if (query.contains("max(event_time)")) {
+                respond(exchange, 200, "{\"data\":[{\"latest_event_at\":\"" + CLICKHOUSE_LIMA_MILLIS.format(latest) + "\"}]}");
+            } else {
+                respond(exchange, 200, rowsResponse());
+            }
+        });
+
+        var result = client(Duration.ofSeconds(300)).averageSpeedByUnitResult(tenantContext());
+
+        assertThat(result.latestEventAt()).isEqualTo(latest);
+        assertThat(result.consistency()).isEqualTo(HotQueryResult.Consistency.CURRENT);
     }
 
     @Test

@@ -11,7 +11,10 @@ sets without merging incompatible grains. The response includes the HOT
 observation time, the tenant-scoped `max(event_time)` and a `CURRENT`, `STALE`
 or `UNAVAILABLE` consistency value. `HOT_MAX_AGE_SECONDS` controls the stale
 threshold and defaults to 300 seconds. ClickHouse stores `event_time` as
-`DateTime64(3)` and the client retains the reported millisecond precision.
+`DateTime64(3, 'UTC')` and the client retains the reported millisecond
+precision. The latest-event query serializes `max(event_time)` as an explicit
+ISO-8601 UTC value, so ClickHouse server/session timezones cannot shift
+freshness classification.
 HOT failures map to `STORAGE_UNAVAILABLE`/HTTP 503; no partial combined result
 is returned. The ClickHouse credentials and endpoint are configurable through
 `HOT_BASE_URL`, `HOT_USER` and `HOT_PASSWORD`.

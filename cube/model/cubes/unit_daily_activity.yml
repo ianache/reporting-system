@@ -27,6 +27,7 @@ cubes:
       - name: event_count
         type: sum
         sql: event_count
+    {% if env_var('PRE_AGGREGATIONS_ENABLED', True) %}
     pre_aggregations:
       - name: daily_activity_rollup
         measures:
@@ -54,6 +55,7 @@ cubes:
           - activity_date
         time_dimension: activity_date
         granularity: day
+    {% endif %}
     dimensions:
       - name: activity_key
         sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"

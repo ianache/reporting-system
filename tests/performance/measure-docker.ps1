@@ -10,67 +10,42 @@ param(
     [string]$QueryMode = 'raw',
     [ValidateSet('cold-build', 'warm-serving')]
     [string]$RunLabel = 'warm-serving',
+    [Parameter(Mandatory)]
+    [string]$ComparisonId,
+    [Parameter(Mandatory)]
+    [string]$QueryIdentity,
+    [string]$ExpectedRollup = '',
     [string]$OutputDirectory = 'tests/performance/results',
     [long]$RefreshDurationMilliseconds = 0,
-    [switch]$RenewQuery,
-    [switch]$AllowK6Failure
+    [switch]$RenewQuery
 )
 
 $ErrorActionPreference = 'Stop'
-
-function ConvertTo-Bytes([string]$Value) {
-    if ([string]::IsNullOrWhiteSpace($Value)) { return [long]0 }
-    if ($Value -notmatch '^\s*([0-9]+(?:\.[0-9]+)?)\s*([KMGT]?i?B)\s*$') { return [long]0 }
-    $multiplier = switch ($Matches[2]) {
-        'B' { 1 }
-        'kB' { 1000 }
-        'KB' { 1000 }
-        'KiB' { 1KB }
-        'MB' { 1MB }
-        'MiB' { 1MB }
-        'GB' { 1GB }
-        'GiB' { 1GB }
-        'TB' { 1TB }
-        'TiB' { 1TB }
-        default { 1 }
-    }
-    return [long]([double]$Matches[1] * $multiplier)
-}
-
-function Get-ResourceSummary([string]$StatsPath) {
-    $samples = Import-Csv -Path $StatsPath -Delimiter ';'
-    foreach ($group in @($samples | Group-Object container)) {
-        $cpu = @($group.Group | ForEach-Object { [double](($_.cpu -replace '%', '').Trim()) })
-        $memory = @($group.Group | ForEach-Object { ConvertTo-Bytes (($_.memory -split '/')[0].Trim()) })
-        $network = @($group.Group | ForEach-Object {
-            $parts = $_.network -split '/'
-            (ConvertTo-Bytes $parts[0].Trim()) + (ConvertTo-Bytes $parts[1].Trim())
-        })
-        [pscustomobject]@{
-            container = $group.Name
-            samples = $group.Count
-            cpu_average_percent = [math]::Round(($cpu | Measure-Object -Average).Average, 2)
-            cpu_max_percent = [math]::Round(($cpu | Measure-Object -Maximum).Maximum, 2)
-            memory_max_bytes = [long](($memory | Measure-Object -Maximum).Maximum)
-            network_total_bytes = [long](($network | Measure-Object -Maximum).Maximum)
-        }
-    }
-}
+. (Join-Path $PSScriptRoot 'performance-common.ps1')
 
 if ([string]::IsNullOrWhiteSpace($env:CUBE_TOKEN)) {
     throw 'Set CUBE_TOKEN to a short-lived Cube JWT before running this measurement.'
 }
 
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
-$prefix = "$Dataset-$Profile-$QueryMode-$RunLabel"
+$prefix = "$Dataset-$Profile-$QueryMode-$RunLabel-$ComparisonId"
 $statsPath = Join-Path $OutputDirectory "$prefix-docker-stats.csv"
 $k6Out = Join-Path $OutputDirectory "$prefix-k6.log"
 $k6Err = Join-Path $OutputDirectory "$prefix-k6.err.log"
+$modeMetadataPath = Join-Path $OutputDirectory "$prefix-cube-mode.json"
 $summaryPath = Join-Path $OutputDirectory "$prefix-resource-summary.json"
 Set-Content -Path $statsPath -Value 'timestamp;container;cpu;memory;memory_percent;network'
 
+$modeEnvironment = Get-MeasurementEnvironment -ComparisonId $ComparisonId -QueryMode $QueryMode -ExpectedRollup $ExpectedRollup
 $env:PROFILE = $Profile
 $env:TENANT_ID = $TenantId
+$env:DATASET = $Dataset
+$env:COMPARISON_ID = $modeEnvironment.COMPARISON_ID
+$env:QUERY_MODE = $modeEnvironment.QUERY_MODE
+$env:QUERY_IDENTITY = $QueryIdentity
+$env:EXPECTED_ROLLUP = $modeEnvironment.EXPECTED_ROLLUP
+$env:RUN_LABEL = $RunLabel
+$env:MODE_METADATA_PATH = $modeMetadataPath
 $env:RENEW_QUERY = if ($RenewQuery) { 'true' } else { 'false' }
 $process = Start-Process -WindowStyle Hidden -FilePath 'k6' `
     -ArgumentList 'run', '--vus', $Vus, '--duration', $Duration, 'tests/performance/k6/semantic-load.js' `
@@ -85,25 +60,53 @@ try {
     }
     $process.WaitForExit()
     $process.Refresh()
-    if ($null -ne $process.ExitCode -and $process.ExitCode -ne 0 -and -not $AllowK6Failure) {
-        throw "k6 exited with code $($process.ExitCode). See $k6Out"
+    if (-not (Test-Path $modeMetadataPath)) {
+        throw "UNAVAILABLE: k6 did not record Cube response metadata. See $k6Out"
     }
 
-    $summary = [pscustomobject]@{
+    $modeMetadata = Get-Content -Raw $modeMetadataPath | ConvertFrom-Json
+    $expectedMetadata = [pscustomobject]@{
+        comparison_id = $ComparisonId
         dataset = $Dataset
         profile = $Profile
+        tenant_id = $TenantId
+        query_identity = $QueryIdentity
         query_mode = $QueryMode
         run_label = $RunLabel
-        renew_query = [bool]$RenewQuery
+        expected_rollup = $ExpectedRollup
+    }
+    Assert-ModeMetadata -Expected $expectedMetadata -Actual $modeMetadata
+    if ($null -ne $process.ExitCode -and $process.ExitCode -ne 0) {
+        throw "UNAVAILABLE: k6 exited with code $($process.ExitCode) after mode validation. See $k6Out"
+    }
+
+    $containers = @(Get-ResourceSummary $statsPath)
+    if ($containers.Count -eq 0) { throw 'UNAVAILABLE: no Docker container samples were captured.' }
+    $summary = [pscustomobject]@{
+        comparison_id = $ComparisonId
+        dataset = $Dataset
+        profile = $Profile
+        tenant_id = $TenantId
+        query_identity = $QueryIdentity
+        query_mode = $QueryMode
+        run_label = $RunLabel
+        expected_rollup = $ExpectedRollup
+        metadata_signal = $modeMetadata.metadata_signal
+        external = [bool]$modeMetadata.external
+        metadata_verified = [bool]$modeMetadata.metadata_verified
+        external_true_responses = [long]$modeMetadata.external_true_responses
+        external_false_responses = [long]$modeMetadata.external_false_responses
+        verified_mode = $QueryMode
         refresh_duration_milliseconds = $RefreshDurationMilliseconds
         k6_exit_code = $process.ExitCode
         k6_output = $k6Out
         docker_samples = $statsPath
-        containers = @(Get-ResourceSummary $statsPath)
+        cube_mode_metadata = $modeMetadataPath
+        containers = $containers
     }
-    $summary | ConvertTo-Json -Depth 5 | Set-Content -Path $summaryPath
+    $summary | ConvertTo-Json -Depth 6 | Set-Content -Path $summaryPath
     Write-Output $summary
 }
 finally {
-    Remove-Item Env:PROFILE,Env:TENANT_ID,Env:RENEW_QUERY -ErrorAction SilentlyContinue
+    Remove-Item Env:PROFILE,Env:TENANT_ID,Env:DATASET,Env:COMPARISON_ID,Env:QUERY_MODE,Env:QUERY_IDENTITY,Env:EXPECTED_ROLLUP,Env:RUN_LABEL,Env:MODE_METADATA_PATH,Env:RENEW_QUERY -ErrorAction SilentlyContinue
 }

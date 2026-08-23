@@ -126,9 +126,18 @@ The directory keeps mode-specific `cold-build` and `warm-serving` evidence,
 including k6 stdout/stderr, Docker samples, resource summaries, refresh timing
 and `benchmark-metadata.json`. Once both warm-serving modes exist,
 `resource-delta.md` compares CPU, memory, network and refresh-duration deltas
-by container. A cold-build k6 result is retained even if it fails while a
-partition is first built; the separately timed tenant-scoped refresh establishes
-the warm-serving state.
+by container. The comparison uses one shared comparison ID and rejects mixed
+dataset/profile/tenant/query or cold/warm summaries. Network is measured as the
+first-to-last RX/TX delta within each run, not as a cumulative Docker maximum.
+
+Before a raw run, the comparison recreates Cube API/refresh-worker services
+with `PRE_AGGREGATIONS_ENABLED=false`, which removes the rollup definitions
+from the rendered Cube model. Before a pre-aggregation run, it recreates them
+with that setting enabled, refreshes the expected rollup (including the joined
+P4 rollup), and records the Cube `/load` `external` response marker. A raw run
+requires `external=false`; a pre-aggregation run requires `external=true`.
+Missing, incompatible, or mismatched metadata produces `UNAVAILABLE` instead
+of labeled benchmark evidence.
 
 P5 remains explicitly an event-density proxy: Cube currently exposes daily
 `event_count` and `avg_speed`, not location-event `event_time`. The generator
@@ -141,7 +150,7 @@ claim is made that the current P5 query is `unit + timestamp`.
 `tests/performance/run-nominal-l.ps1` accepts `-Dataset M|L`, checks disk before
 generation/loading, and then performs the two-mode comparison. The nominal L
 threshold is exactly 68,719,476,736 bytes (64 GiB) free on the result volume.
-The local preflight on 2026-08-23 found 15,896,465,408 bytes free, so it failed
+The local preflight on 2026-08-23 found 16,105,664,512 bytes free, so it failed
 before creating, loading, or reporting any L dataset/result. This is an
 environment limitation, not an L benchmark result. Run the command below on a
 host with at least 64 GiB free on the selected output volume:

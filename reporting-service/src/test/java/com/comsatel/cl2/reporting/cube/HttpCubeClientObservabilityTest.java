@@ -71,6 +71,20 @@ class HttpCubeClientObservabilityTest {
                 .tag("available", "false").counter().count()).isEqualTo(1.0);
     }
 
+    @Test
+    void canonicalizesRawAlertTypeResultsToAlertCount() throws Exception {
+        var observability = observability();
+        startServer(Map.of(), """
+                {"data":[{"alert_summary.alert_type":"SPEEDING","alert_summary.alert_count":"5"}]}
+                """);
+
+        var result = client(observability).execute(
+                new CubeQuery(List.of("alert_summary.alert_count"), List.of("alert_summary.alert_type"), List.of()),
+                securityContext());
+
+        assertThat(result.rows()).containsExactly(Map.of("alert.type", "SPEEDING", "alert.count", 5L));
+    }
+
     private HttpCubeClient client(Observability observability) {
         return new HttpCubeClient("http://127.0.0.1:" + server.getAddress().getPort(), "test-secret",
                 observability.tracer(), observability.registry());

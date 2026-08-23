@@ -1,0 +1,22 @@
+cubes:
+  - name: alert_summary
+    sql_table: alert_summary
+    measures:
+      - name: alert_count
+        type: sum
+        sql: alert_count
+    dimensions:
+      - name: alert_key
+        sql: "CONCAT({CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+        type: string
+        primary_key: true
+        public: false
+      - name: unit_id
+        sql: unit_id
+        type: string
+      - name: activity_date
+        sql: activity_date
+        type: time
+      - name: alert_type
+        sql: alert_type
+        type: string

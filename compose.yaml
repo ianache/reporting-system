@@ -1,0 +1,170 @@
+services:
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  iceberg-rest:
+    image: tabulario/iceberg-rest:latest
+    depends_on:
+      - minio
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minio}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minio123}
+      AWS_REGION: us-east-1
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+    ports:
+      - "8181:8181"
+
+  trino:
+    image: ${TRINO_IMAGE:-trinodb/trino:latest}
+    depends_on:
+      - iceberg-rest
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog:ro
+
+  cubestore:
+    image: ${CUBESTORE_IMAGE:-cubejs/cubestore:latest}
+    environment:
+      CUBESTORE_REMOTE_DIR: /cube/data
+    volumes:
+      - ./.cubestore:/cube/data
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    environment:
+      CLICKHOUSE_USER: poc
+      CLICKHOUSE_PASSWORD: phase0-secret
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "8123:8123"
+    volumes:
+      - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:latest
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: phase0-grafana
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+
+  tempo:
+    image: grafana/tempo:latest
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    ports:
+      - "3200:3200"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./observability/tempo.yml:/etc/tempo/tempo.yml:ro
+
+  cube-a:
+    image: ${CUBE_IMAGE:-cubejs/cube:latest}
+    depends_on:
+      - trino
+      - cubestore
+    ports:
+      - "14001:4000"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      CUBEJS_DEV_MODE: "false"
+      CUBEJS_DB_TYPE: trino
+      CUBEJS_DB_HOST: trino
+      CUBEJS_DB_PORT: "8080"
+      CUBEJS_DB_PRESTO_CATALOG: iceberg
+      CUBEJS_DB_SCHEMA: ${CUBEJS_DB_SCHEMA:-poc}
+      CUBEJS_DB_USER: cube
+      CUBEJS_API_SECRET: phase0-secret
+      CUBEJS_DEFAULT_API_SCOPES: meta,data,graphql,jobs
+      CUBEJS_CUBESTORE_HOST: cubestore
+      CUBEJS_EXTERNAL_DEFAULT: "true"
+      CUBEJS_SCHEDULED_REFRESH_DEFAULT: "false"
+    volumes:
+      - ./cube:/cube/conf
+
+  cube-b:
+    image: ${CUBE_IMAGE:-cubejs/cube:latest}
+    depends_on:
+      - trino
+      - cubestore
+    ports:
+      - "14002:4000"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      CUBEJS_DEV_MODE: "false"
+      CUBEJS_DB_TYPE: trino
+      CUBEJS_DB_HOST: trino
+      CUBEJS_DB_PORT: "8080"
+      CUBEJS_DB_PRESTO_CATALOG: iceberg
+      CUBEJS_DB_SCHEMA: ${CUBEJS_DB_SCHEMA:-poc}
+      CUBEJS_DB_USER: cube
+      CUBEJS_API_SECRET: phase0-secret
+      CUBEJS_DEFAULT_API_SCOPES: meta,data,graphql,jobs
+      CUBEJS_CUBESTORE_HOST: cubestore
+      CUBEJS_EXTERNAL_DEFAULT: "true"
+      CUBEJS_SCHEDULED_REFRESH_DEFAULT: "false"
+    volumes:
+      - ./cube:/cube/conf
+
+  cube:
+    image: nginx:1.27-alpine
+    depends_on:
+      - cube-a
+      - cube-b
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:4000/healthz >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - ./observability/cube-nginx.conf:/etc/nginx/nginx.conf:ro
+
+  cube-refresh-worker:
+    image: ${CUBE_IMAGE:-cubejs/cube:latest}
+    depends_on:
+      - trino
+      - cubestore
+    environment:
+      NODE_ENV: production
+      CUBEJS_DEV_MODE: "false"
+      CUBEJS_REFRESH_WORKER: "true"
+      CUBEJS_SCHEDULED_REFRESH_DEFAULT: "true"
+      CUBEJS_DB_TYPE: trino
+      CUBEJS_DB_HOST: trino
+      CUBEJS_DB_PORT: "8080"
+      CUBEJS_DB_PRESTO_CATALOG: iceberg
+      CUBEJS_DB_SCHEMA: ${CUBEJS_DB_SCHEMA:-poc}
+      CUBEJS_DB_USER: cube
+      CUBEJS_API_SECRET: phase0-secret
+      CUBEJS_DEFAULT_API_SCOPES: meta,data,graphql,jobs
+      CUBEJS_CUBESTORE_HOST: cubestore
+      CUBEJS_EXTERNAL_DEFAULT: "true"
+    volumes:
+      - ./cube:/cube/conf

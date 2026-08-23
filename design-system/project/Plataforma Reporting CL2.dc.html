@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+html, body { margin: 0; padding: 0; background: #EDE9E0; }
+a { color: #6E1F26; text-decoration: none; }
+a:hover { color: #94303A; }
+@keyframes cl2spin { to { transform: rotate(360deg); } }
+@keyframes cl2pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+</style>
+</helmet>
+<div style="min-height:100vh;min-width:1180px;background:#EDE9E0;font-family:Archivo,sans-serif;color:#17140F;display:flex;flex-direction:column">
+
+<header style="display:flex;align-items:center;justify-content:space-between;gap:32px;padding:0 28px;height:60px;background:#17140F;color:#F2EEE6;flex:0 0 auto">
+<div style="display:flex;align-items:center;gap:28px">
+<p style="font-family:'Roboto Mono',monospace;font-size:13px;letter-spacing:0.16em;margin:0;color:#F2EEE6">CL2 REPORTING</p>
+<nav style="display:flex;gap:4px">
+<button type="button" onClick="{{ goCatalog }}" style="{{ tabCatalog }}">Reportes</button>
+<button type="button" onClick="{{ goDesigner }}" style="{{ tabDesigner }}">Designer</button>
+<button type="button" onClick="{{ goAdmin }}" style="{{ tabAdmin }}">Modelo semántico</button>
+<button type="button" onClick="{{ goEvidence }}" style="{{ tabEvidence }}">Evidencia PoC</button>
+<button type="button" onClick="{{ goMobile }}" style="{{ tabMobile }}">Móvil</button>
+</nav>
+</div>
+<div style="display:flex;align-items:center;gap:16px">
+<p style="font-family:'Roboto Mono',monospace;font-size:12px;margin:0;color:#8A8177;letter-spacing:0.06em">SecurityContext</p>
+<div style="display:flex;gap:6px;align-items:center;flex:0 0 auto">
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;white-space:nowrap;background:#6E1F26;color:#F2EEE6;padding:5px 9px">TENANT-A</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;border:1px solid #3A342B;color:#C6A08A;padding:4px 9px">CUSTOMER-A1</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;border:1px solid #3A342B;color:#C6A08A;padding:4px 9px">REPORT_VIEWER</span>
+</div>
+</div>
+</header>
+
+<sc-if value="{{ isCatalog }}" hint-placeholder-val="{{ true }}">
+<main style="flex:1;padding:40px 48px 64px;max-width:1400px;width:100%;box-sizing:border-box;margin:0 auto">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:32px">
+<div>
+<p style="font-family:'Roboto Mono',monospace;font-size:12px;letter-spacing:0.14em;color:#6E1F26;margin:0 0 10px">CATÁLOGO</p>
+<h1 style="font-size:34px;font-weight:600;letter-spacing:-0.02em;margin:0">Reportes</h1>
+</div>
+<button type="button" onClick="{{ newReport }}" style="font-family:Archivo,sans-serif;font-size:14px;font-weight:500;background:#6E1F26;color:#F2EEE6;border:none;padding:12px 20px;cursor:pointer" style-hover="background:#8A2932">Nuevo reporte</button>
+</div>
+<div style="display:flex;gap:2px;margin-bottom:0">
+<button type="button" onClick="{{ tabMine }}" style="{{ catTabMine }}">Mis reportes · 4</button>
+<button type="button" onClick="{{ tabShared }}" style="{{ catTabShared }}">Compartidos conmigo · 3</button>
+</div>
+<div style="background:#FFFDF9;border:1px solid #D6CFC1">
+<div style="display:grid;grid-template-columns:2.2fr 1.3fr 1fr 0.9fr 0.7fr;gap:24px;padding:14px 24px;border-bottom:1px solid #D6CFC1;background:#F5F1E8">
+<span style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459">NOMBRE</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459">DATASET</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459">ACTUALIZADO</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459">AUTOR</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459">VERSIÓN</span>
+</div>
+<sc-for list="{{ reports }}" as="r" hint-placeholder-count="4">
+<div onClick="{{ r.open }}" style="display:grid;grid-template-columns:2.2fr 1.3fr 1fr 0.9fr 0.7fr;gap:24px;padding:18px 24px;border-bottom:1px solid #E4DED2;cursor:pointer;align-items:center" style-hover="background:#F7F3EA">
+<span style="font-size:15px;font-weight:500">{{ r.name }}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:13px;color:#6B6459">{{ r.dataset }}</span>
+<span style="font-size:13px;color:#6B6459">{{ r.updated }}</span>
+<span style="font-size:13px;color:#6B6459">{{ r.author }}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6E1F26">{{ r.version }}</span>
+</div>
+</sc-for>
+</div>
+<p style="font-size:13px;color:#6B6459;margin:20px 0 0">Los reportes se guardan como <span style="font-family:'Roboto Mono',monospace;font-size:12px">ReportDefinition</span> canónico. No contienen SQL ni referencias a tablas físicas.</p>
+</main>
+</sc-if>
+
+<sc-if value="{{ isDesigner }}" hint-placeholder-val="{{ true }}">
+<main style="flex:1;display:flex;min-height:0">
+
+<aside style="flex:0 0 320px;background:#FFFDF9;border-right:1px solid #D6CFC1;padding:24px 22px;box-sizing:border-box;overflow-y:auto">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.14em;color:#6E1F26;margin:0 0 14px">1 · DATASET</p>
+<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:28px">
+<sc-for list="{{ datasets }}" as="d" hint-placeholder-count="3">
+<button type="button" onClick="{{ d.pick }}" style="{{ d.style }}">
+<span style="font-size:14px;font-weight:500;display:block">{{ d.label }}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:11px;color:#6B6459;display:block;margin-top:4px">{{ d.id }}</span>
+</button>
+</sc-for>
+</div>
+
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.14em;color:#6E1F26;margin:0 0 14px">2 · DIMENSIONS</p>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:28px">
+<sc-for list="{{ dimensions }}" as="f" hint-placeholder-count="6">
+<button type="button" onClick="{{ f.toggle }}" style="{{ f.style }}">{{ f.label }}</button>
+</sc-for>
+</div>
+
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.14em;color:#6E1F26;margin:0 0 14px">3 · METRICS</p>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:28px">
+<sc-for list="{{ metrics }}" as="f" hint-placeholder-count="6">
+<button type="button" onClick="{{ f.toggle }}" style="{{ f.style }}">{{ f.label }}</button>
+</sc-for>
+</div>
+
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.14em;color:#6E1F26;margin:0 0 14px">4 · FILTROS</p>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div>
+<label style="font-size:12px;color:#6B6459;display:block;margin-bottom:6px">Cliente</label>
+<select onChange="{{ setCustomer }}" value="{{ customer }}" style="width:100%;box-sizing:border-box;font-family:Archivo,sans-serif;font-size:14px;padding:9px 10px;border:1px solid #C4BCAC;background:#FFFDF9;color:#17140F">
+<option value="CUSTOMER-A1">Cliente A1</option>
+<option value="ALL">Todos los permitidos</option>
+</select>
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;color:#8A8177;margin:6px 0 0">Limitado por SecurityContext</p>
+</div>
+<div style="display:flex;gap:10px">
+<div style="flex:1">
+<label style="font-size:12px;color:#6B6459;display:block;margin-bottom:6px">Desde</label>
+<input type="date" value="{{ dateFrom }}" onChange="{{ setFrom }}" style="width:100%;box-sizing:border-box;font-family:'Roboto Mono',monospace;font-size:13px;padding:8px 9px;border:1px solid #C4BCAC;background:#FFFDF9;color:#17140F" />
+</div>
+<div style="flex:1">
+<label style="font-size:12px;color:#6B6459;display:block;margin-bottom:6px">Hasta</label>
+<input type="date" value="{{ dateTo }}" onChange="{{ setTo }}" style="width:100%;box-sizing:border-box;font-family:'Roboto Mono',monospace;font-size:13px;padding:8px 9px;border:1px solid #C4BCAC;background:#FFFDF9;color:#17140F" />
+</div>
+</div>
+<div>
+<label style="font-size:12px;color:#6B6459;display:block;margin-bottom:6px">Velocidad máxima mayor que</label>
+<div style="display:flex;align-items:center;gap:12px">
+<input type="range" min="0" max="140" step="10" value="{{ speedGt }}" onChange="{{ setSpeed }}" style="flex:1;accent-color:#6E1F26" />
+<span style="font-family:'Roboto Mono',monospace;font-size:13px;min-width:56px;text-align:right">{{ speedLabel }}</span>
+</div>
+</div>
+</div>
+</aside>
+
+<section style="flex:1;display:flex;flex-direction:column;min-width:0">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 28px;background:#F5F1E8;border-bottom:1px solid #D6CFC1">
+<div style="min-width:0">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0 0 8px">CANONICAL SEMANTIC QUERY</p>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+<sc-for list="{{ queryChips }}" as="c" hint-placeholder-count="5">
+<span style="{{ c.style }}">{{ c.text }}</span>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;gap:8px;flex:0 0 auto;align-items:center">
+<button type="button" onClick="{{ openSave }}" style="font-family:Archivo,sans-serif;font-size:13px;background:transparent;border:1px solid #C4BCAC;color:#17140F;padding:10px 16px;cursor:pointer" style-hover="border-color:#17140F">Guardar</button>
+<button type="button" onClick="{{ run }}" style="font-family:Archivo,sans-serif;font-size:13px;font-weight:500;background:#6E1F26;color:#F2EEE6;border:none;padding:11px 20px;cursor:pointer" style-hover="background:#8A2932">Ejecutar</button>
+</div>
+</div>
+
+<div style="flex:1;padding:28px;overflow-y:auto;min-height:0">
+
+<sc-if value="{{ isIdle }}" hint-placeholder-val="{{ false }}">
+<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#8A8177;border:1px dashed #C4BCAC;background:#FFFDF9;min-height:420px">
+<p style="font-family:'Roboto Mono',monospace;font-size:13px;letter-spacing:0.1em;margin:0">SIN RESULTADOS</p>
+<p style="font-size:15px;margin:0;max-width:380px;text-align:center;line-height:1.5">Elige un dataset, al menos una dimensión y una métrica, y ejecuta la consulta.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ isRunning }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid #D6CFC1;background:#FFFDF9;padding:40px 36px;min-height:420px;display:flex;flex-direction:column;justify-content:center;gap:28px">
+<div style="display:flex;align-items:center;gap:16px">
+<span style="width:20px;height:20px;border:2px solid #D6CFC1;border-top-color:#6E1F26;border-radius:50%;display:inline-block;animation:cl2spin 0.8s linear infinite"></span>
+<p style="font-size:18px;font-weight:500;margin:0">Ejecutando consulta</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;max-width:620px">
+<div style="display:flex;justify-content:space-between;font-family:'Roboto Mono',monospace;font-size:13px;color:#3A342B;padding-bottom:10px;border-bottom:1px solid #E4DED2"><span>CanonicalSemanticQuery → CubeSemanticProvider</span><span style="color:#3A6B4A">ok</span></div>
+<div style="display:flex;justify-content:space-between;font-family:'Roboto Mono',monospace;font-size:13px;color:#3A342B;padding-bottom:10px;border-bottom:1px solid #E4DED2"><span>Cube Core · access policies</span><span style="color:#3A6B4A">ok</span></div>
+<div style="display:flex;justify-content:space-between;font-family:'Roboto Mono',monospace;font-size:13px;color:#3A342B;padding-bottom:10px;border-bottom:1px solid #E4DED2"><span>Trino · scan Iceberg</span><span style="animation:cl2pulse 1.2s ease-in-out infinite">en curso</span></div>
+<div style="display:flex;justify-content:space-between;font-family:'Roboto Mono',monospace;font-size:13px;color:#8A8177"><span>Materialización de resultados</span><span>en espera</span></div>
+</div>
+<p style="font-family:'Roboto Mono',monospace;font-size:12px;color:#8A8177;margin:0">trace_id 4f2a-91c7 · cache miss</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAsync }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid #C6A08A;background:#FFFDF9;padding:40px 36px;min-height:420px;display:flex;flex-direction:column;justify-content:center;gap:20px">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.14em;color:#6E1F26;margin:0">EJECUCIÓN ASÍNCRONA</p>
+<h2 style="font-size:26px;font-weight:600;letter-spacing:-0.01em;margin:0;max-width:640px">La consulta excede el umbral interactivo y se ha movido a segundo plano</h2>
+<p style="font-size:15px;line-height:1.55;color:#3A342B;margin:0;max-width:620px">Estimado 38 s para 500 unidades sobre 12 meses. Te avisamos cuando termine; puedes seguir trabajando en otro reporte.</p>
+<div style="height:6px;background:#EDE9E0;max-width:620px"><div style="width:42%;height:6px;background:#6E1F26"></div></div>
+<div style="display:flex;gap:10px">
+<button type="button" onClick="{{ goCatalog }}" style="font-family:Archivo,sans-serif;font-size:13px;background:#17140F;color:#F2EEE6;border:none;padding:11px 18px;cursor:pointer">Ir al catálogo</button>
+<button type="button" onClick="{{ reset }}" style="font-family:Archivo,sans-serif;font-size:13px;background:transparent;border:1px solid #C4BCAC;color:#17140F;padding:10px 18px;cursor:pointer">Cancelar consulta</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid #6E1F26;background:#FFFDF9;padding:40px 36px;min-height:420px;display:flex;flex-direction:column;justify-content:center;gap:22px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.14em;background:#6E1F26;color:#F2EEE6;padding:5px 9px">{{ errorCode }}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#8A8177">HTTP {{ errorHttp }}</span>
+</div>
+<h2 style="font-size:26px;font-weight:600;letter-spacing:-0.01em;margin:0;max-width:660px">{{ errorTitle }}</h2>
+<p style="font-size:15px;line-height:1.55;color:#3A342B;margin:0;max-width:620px">{{ errorBody }}</p>
+<pre style="font-family:'Roboto Mono',monospace;font-size:12px;line-height:1.7;margin:0;background:#F5F1E8;border:1px solid #E4DED2;padding:18px 20px;max-width:620px;color:#3A342B">{{ errorTrace }}</pre>
+<div style="display:flex;gap:10px">
+<button type="button" onClick="{{ run }}" style="font-family:Archivo,sans-serif;font-size:13px;background:#17140F;color:#F2EEE6;border:none;padding:11px 18px;cursor:pointer">Reintentar</button>
+<button type="button" onClick="{{ reset }}" style="font-family:Archivo,sans-serif;font-size:13px;background:transparent;border:1px solid #C4BCAC;color:#17140F;padding:10px 18px;cursor:pointer">Volver a la consulta</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:16px">
+<div style="display:flex;gap:2px">
+<button type="button" onClick="{{ showTable }}" style="{{ viewTabTable }}">Tabla</button>
+<button type="button" onClick="{{ showChart }}" style="{{ viewTabChart }}">Gráfico</button>
+</div>
+<div style="display:flex;gap:18px;align-items:center">
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6B6459">{{ rowCountLabel }}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6B6459">{{ latencyLabel }}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#3A6B4A">{{ cacheLabel }}</span>
+</div>
+</div>
+
+<sc-if value="{{ isTable }}" hint-placeholder-val="{{ true }}">
+<div style="background:#FFFDF9;border:1px solid #D6CFC1;overflow-x:auto">
+<div style="{{ headerRowStyle }}">
+<sc-for list="{{ columns }}" as="c" hint-placeholder-count="4">
+<span style="{{ c.style }}">{{ c.label }}</span>
+</sc-for>
+</div>
+<sc-for list="{{ rows }}" as="row" hint-placeholder-count="8">
+<div style="{{ row.style }}">
+<sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="4">
+<span style="{{ cell.style }}">{{ cell.value }}</span>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isChart }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFDF9;border:1px solid #D6CFC1;padding:32px 36px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:28px">
+<p style="font-size:16px;font-weight:500;margin:0">{{ chartTitle }}</p>
+<p style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6B6459;margin:0">{{ chartUnit }}</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="6">
+<div style="display:flex;align-items:center;gap:16px">
+<span style="font-family:'Roboto Mono',monospace;font-size:13px;flex:0 0 130px;color:#3A342B">{{ b.label }}</span>
+<div style="flex:1;height:22px;background:#F0ECE3;position:relative">
+<div style="{{ b.barStyle }}"></div>
+</div>
+<span style="font-family:'Roboto Mono',monospace;font-size:13px;flex:0 0 90px;text-align:right">{{ b.value }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+
+<sc-if value="{{ harnessOn }}" hint-placeholder-val="{{ true }}">
+<div style="flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:12px 28px;background:#17140F;border-top:1px solid #3A342B">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.14em;color:#C6A08A;margin:0;flex:0 0 auto">POC HARNESS</p>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<button type="button" onClick="{{ simWarm }}" style="font-family:'Roboto Mono',monospace;font-size:11px;background:transparent;border:1px solid #3A342B;color:#BDB4A6;padding:6px 11px;cursor:pointer" style-hover="border-color:#C6A08A;color:#F2EEE6">warm cache</button>
+<button type="button" onClick="{{ simCold }}" style="font-family:'Roboto Mono',monospace;font-size:11px;background:transparent;border:1px solid #3A342B;color:#BDB4A6;padding:6px 11px;cursor:pointer" style-hover="border-color:#C6A08A;color:#F2EEE6">cold cache</button>
+<button type="button" onClick="{{ simAsync }}" style="font-family:'Roboto Mono',monospace;font-size:11px;background:transparent;border:1px solid #3A342B;color:#BDB4A6;padding:6px 11px;cursor:pointer" style-hover="border-color:#C6A08A;color:#F2EEE6">large historical → async</button>
+<button type="button" onClick="{{ simTimeout }}" style="font-family:'Roboto Mono',monospace;font-size:11px;background:transparent;border:1px solid #3A342B;color:#BDB4A6;padding:6px 11px;cursor:pointer" style-hover="border-color:#C6A08A;color:#F2EEE6">query timeout</button>
+<button type="button" onClick="{{ simCubeDown }}" style="font-family:'Roboto Mono',monospace;font-size:11px;background:transparent;border:1px solid #3A342B;color:#BDB4A6;padding:6px 11px;cursor:pointer" style-hover="border-color:#C6A08A;color:#F2EEE6">cube unavailable</button>
+<button type="button" onClick="{{ simForbidden }}" style="font-family:'Roboto Mono',monospace;font-size:11px;background:transparent;border:1px solid #3A342B;color:#BDB4A6;padding:6px 11px;cursor:pointer" style-hover="border-color:#C6A08A;color:#F2EEE6">dataset prohibido</button>
+<button type="button" onClick="{{ simMock }}" style="{{ mockBtnStyle }}">{{ mockLabel }}</button>
+</div>
+</div>
+</sc-if>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isAdmin }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;padding:40px 48px 64px;max-width:1400px;width:100%;box-sizing:border-box;margin:0 auto">
+<p style="font-family:'Roboto Mono',monospace;font-size:12px;letter-spacing:0.14em;color:#6E1F26;margin:0 0 10px">ADMINISTRACIÓN</p>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:32px">
+<h1 style="font-size:34px;font-weight:600;letter-spacing:-0.02em;margin:0">Modelo semántico</h1>
+<div style="display:flex;gap:8px;align-items:center">
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;border:1px solid #C4BCAC;padding:6px 10px;color:#6B6459">v2 · activo</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;border:1px solid #6E1F26;color:#6E1F26;padding:6px 10px">v3 · borrador</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">
+<div style="background:#FFFDF9;border:1px solid #D6CFC1">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0;padding:14px 22px;border-bottom:1px solid #D6CFC1;background:#F5F1E8">DIMENSIONS · MAPEO FÍSICO</p>
+<sc-for list="{{ adminDims }}" as="d" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:1.1fr 1.4fr 0.7fr;gap:16px;padding:14px 22px;border-bottom:1px solid #E4DED2;align-items:center">
+<span style="font-size:14px;font-weight:500">{{ d.name }}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6B6459">{{ d.column }}</span>
+<span style="{{ d.badge }}">{{ d.state }}</span>
+</div>
+</sc-for>
+</div>
+<div style="background:#FFFDF9;border:1px solid #D6CFC1">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0;padding:14px 22px;border-bottom:1px solid #D6CFC1;background:#F5F1E8">METRICS · AGREGACIÓN</p>
+<sc-for list="{{ adminMetrics }}" as="m" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:1.1fr 1.4fr 0.7fr;gap:16px;padding:14px 22px;border-bottom:1px solid #E4DED2;align-items:center">
+<span style="font-size:14px;font-weight:500">{{ m.name }}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6B6459">{{ m.agg }}</span>
+<span style="{{ m.badge }}">{{ m.state }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="background:#FFFDF9;border:1px solid #D6CFC1;margin-top:28px">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0;padding:14px 22px;border-bottom:1px solid #D6CFC1;background:#F5F1E8">ACCESS POLICIES</p>
+<div style="padding:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px">
+<div><p style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6E1F26;margin:0 0 8px">tenant_id</p><p style="font-size:14px;line-height:1.5;color:#3A342B;margin:0">Filtro obligatorio en todos los datasets. No es anulable desde la UI.</p></div>
+<div><p style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6E1F26;margin:0 0 8px">customer_id</p><p style="font-size:14px;line-height:1.5;color:#3A342B;margin:0">Restringido a la lista del SecurityContext del usuario.</p></div>
+<div><p style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6E1F26;margin:0 0 8px">metric scope</p><p style="font-size:14px;line-height:1.5;color:#3A342B;margin:0">Las métricas no autorizadas no se listan en el Designer.</p></div>
+</div>
+</div>
+<div style="background:#FFFDF9;border:1px solid #D6CFC1;margin-top:28px;padding:22px">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0 0 18px">VERSIONADO · IMPACTO EN REPORTES GUARDADOS</p>
+<div style="display:flex;flex-direction:column;gap:0">
+<div style="display:grid;grid-template-columns:80px 1fr 200px;gap:20px;padding:14px 0;border-bottom:1px solid #E4DED2;align-items:center"><span style="font-family:'Roboto Mono',monospace;font-size:13px;color:#6E1F26">V1</span><span style="font-family:'Roboto Mono',monospace;font-size:13px">distance.total</span><span style="font-size:13px;color:#6B6459">línea base</span></div>
+<div style="display:grid;grid-template-columns:80px 1fr 200px;gap:20px;padding:14px 0;border-bottom:1px solid #E4DED2;align-items:center"><span style="font-family:'Roboto Mono',monospace;font-size:13px;color:#6E1F26">V2</span><span style="font-family:'Roboto Mono',monospace;font-size:13px">+ distance.averageDaily</span><span style="font-size:13px;color:#3A6B4A">0 reportes afectados</span></div>
+<div style="display:grid;grid-template-columns:80px 1fr 200px;gap:20px;padding:14px 0;align-items:center"><span style="font-family:'Roboto Mono',monospace;font-size:13px;color:#6E1F26">V3</span><span style="font-family:'Roboto Mono',monospace;font-size:13px">idle.seconds → idle.totalTime</span><span style="font-size:13px;color:#6E1F26">7 reportes requieren migración</span></div>
+</div>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isEvidence }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;padding:40px 48px 64px;max-width:1400px;width:100%;box-sizing:border-box;margin:0 auto">
+<p style="font-family:'Roboto Mono',monospace;font-size:12px;letter-spacing:0.14em;color:#6E1F26;margin:0 0 10px">EVIDENCIA DE LA POC</p>
+<h1 style="font-size:34px;font-weight:600;letter-spacing:-0.02em;margin:0 0 32px">Scorecard</h1>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:#D6CFC1;border:1px solid #D6CFC1;margin-bottom:28px">
+<div style="background:#FFFDF9;padding:24px"><p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0 0 12px">P50 INTERACTIVE</p><p style="font-size:38px;font-weight:600;letter-spacing:-0.03em;margin:0">1,4 s</p><p style="font-family:'Roboto Mono',monospace;font-size:12px;color:#3A6B4A;margin:8px 0 0">target ≤ 2 s</p></div>
+<div style="background:#FFFDF9;padding:24px"><p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0 0 12px">P95 INTERACTIVE</p><p style="font-size:38px;font-weight:600;letter-spacing:-0.03em;margin:0">4,1 s</p><p style="font-family:'Roboto Mono',monospace;font-size:12px;color:#3A6B4A;margin:8px 0 0">target ≤ 5 s</p></div>
+<div style="background:#FFFDF9;padding:24px"><p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0 0 12px">P95 STANDARD</p><p style="font-size:38px;font-weight:600;letter-spacing:-0.03em;margin:0">11,8 s</p><p style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6E1F26;margin:8px 0 0">target ≤ 10 s</p></div>
+<div style="background:#FFFDF9;padding:24px"><p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0 0 12px">AISLAMIENTO</p><p style="font-size:38px;font-weight:600;letter-spacing:-0.03em;margin:0">11 / 11</p><p style="font-family:'Roboto Mono',monospace;font-size:12px;color:#3A6B4A;margin:8px 0 0">sin fugas</p></div>
+</div>
+<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:28px">
+<div style="background:#FFFDF9;border:1px solid #D6CFC1">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0;padding:14px 22px;border-bottom:1px solid #D6CFC1;background:#F5F1E8">HIPÓTESIS</p>
+<sc-for list="{{ hypotheses }}" as="h" hint-placeholder-count="8">
+<div style="display:grid;grid-template-columns:50px 1fr 110px;gap:16px;padding:14px 22px;border-bottom:1px solid #E4DED2;align-items:center">
+<span style="font-family:'Roboto Mono',monospace;font-size:13px;color:#6E1F26">{{ h.id }}</span>
+<span style="font-size:14px">{{ h.label }}</span>
+<span style="{{ h.badge }}">{{ h.state }}</span>
+</div>
+</sc-for>
+</div>
+<div style="background:#FFFDF9;border:1px solid #D6CFC1">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;margin:0;padding:14px 22px;border-bottom:1px solid #D6CFC1;background:#F5F1E8">LATENCIA POR ESCENARIO · COLD / WARM</p>
+<div style="padding:22px;display:flex;flex-direction:column;gap:18px">
+<sc-for list="{{ scenarios }}" as="s" hint-placeholder-count="5">
+<div>
+<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-family:'Roboto Mono',monospace;font-size:12px">{{ s.id }}</span><span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6B6459">{{ s.values }}</span></div>
+<div style="height:8px;background:#F0ECE3;position:relative"><div style="{{ s.coldStyle }}"></div><div style="{{ s.warmStyle }}"></div></div>
+</div>
+</sc-for>
+<div style="display:flex;gap:18px;padding-top:6px;border-top:1px solid #E4DED2">
+<span style="display:flex;align-items:center;gap:7px;font-family:'Roboto Mono',monospace;font-size:11px;color:#6B6459"><span style="width:12px;height:8px;background:#C6A08A;display:inline-block"></span>cold</span>
+<span style="display:flex;align-items:center;gap:7px;font-family:'Roboto Mono',monospace;font-size:11px;color:#6B6459"><span style="width:12px;height:8px;background:#6E1F26;display:inline-block"></span>warm</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;padding:48px;display:flex;gap:56px;justify-content:center;align-items:flex-start">
+<div style="flex:0 0 390px;background:#FFFDF9;border:1px solid #C4BCAC;border-radius:22px;overflow:hidden;box-shadow:0 18px 40px rgba(23,20,15,0.1)">
+<div style="background:#17140F;color:#F2EEE6;padding:18px 20px 16px">
+<p style="font-family:'Roboto Mono',monospace;font-size:10px;letter-spacing:0.16em;margin:0 0 12px;color:#C6A08A">CL2 REPORTING</p>
+<p style="font-size:19px;font-weight:600;margin:0;letter-spacing:-0.01em">Actividad diaria por vehículo</p>
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;margin:8px 0 0;color:#8A8177">01–31 ago · CUSTOMER-A1 · v3</p>
+</div>
+<div style="padding:18px 20px;border-bottom:1px solid #E4DED2;display:grid;grid-template-columns:1fr 1fr;gap:16px">
+<div><p style="font-family:'Roboto Mono',monospace;font-size:10px;letter-spacing:0.1em;color:#6B6459;margin:0 0 6px">DISTANCIA</p><p style="font-size:24px;font-weight:600;margin:0;letter-spacing:-0.02em">18.412 km</p></div>
+<div><p style="font-family:'Roboto Mono',monospace;font-size:10px;letter-spacing:0.1em;color:#6B6459;margin:0 0 6px">ALERTAS</p><p style="font-size:24px;font-weight:600;margin:0;letter-spacing:-0.02em">37</p></div>
+</div>
+<div style="padding:16px 20px 20px">
+<p style="font-family:'Roboto Mono',monospace;font-size:10px;letter-spacing:0.1em;color:#6B6459;margin:0 0 14px">TOP VEHÍCULOS · DISTANCIA</p>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 74px">ABC-1234</span><div style="flex:1;height:16px;background:#F0ECE3"><div style="width:100%;height:16px;background:#6E1F26"></div></div><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 58px;text-align:right">4.120</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 74px">DEF-5678</span><div style="flex:1;height:16px;background:#F0ECE3"><div style="width:82%;height:16px;background:#6E1F26"></div></div><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 58px;text-align:right">3.380</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 74px">GHI-9012</span><div style="flex:1;height:16px;background:#F0ECE3"><div style="width:67%;height:16px;background:#6E1F26"></div></div><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 58px;text-align:right">2.760</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 74px">JKL-3456</span><div style="flex:1;height:16px;background:#F0ECE3"><div style="width:51%;height:16px;background:#6E1F26"></div></div><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 58px;text-align:right">2.105</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 74px">MNO-7890</span><div style="flex:1;height:16px;background:#F0ECE3"><div style="width:38%;height:16px;background:#6E1F26"></div></div><span style="font-family:'Roboto Mono',monospace;font-size:12px;flex:0 0 58px;text-align:right">1.564</span></div>
+</div>
+</div>
+<div style="padding:14px 20px 20px;border-top:1px solid #E4DED2">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;color:#8A8177;margin:0">Solo consulta. La edición de reportes está disponible en escritorio.</p>
+</div>
+</div>
+<div style="flex:0 0 380px;padding-top:12px">
+<p style="font-family:'Roboto Mono',monospace;font-size:12px;letter-spacing:0.14em;color:#6E1F26;margin:0 0 14px">MÓVIL · CONSULTA</p>
+<h2 style="font-size:26px;font-weight:600;letter-spacing:-0.02em;margin:0 0 18px;line-height:1.15">El móvil lee, no construye</h2>
+<p style="font-size:15px;line-height:1.6;color:#3A342B;margin:0 0 16px">En móvil se abren reportes ya guardados y se leen los resultados. El Designer no se replica: armar dimensions, metrics y filtros exige espacio y precisión que la pantalla pequeña no ofrece.</p>
+<p style="font-size:15px;line-height:1.6;color:#3A342B;margin:0">La misma <span style="font-family:'Roboto Mono',monospace;font-size:14px">ReportDefinition</span> alimenta ambas vistas, con el mismo SecurityContext.</p>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{ saveOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;inset:0;background:rgba(23,20,15,0.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:40px">
+<div style="background:#FFFDF9;border:1px solid #D6CFC1;width:560px;max-width:100%;box-shadow:0 24px 60px rgba(23,20,15,0.25)">
+<div style="padding:24px 28px;border-bottom:1px solid #E4DED2">
+<p style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.14em;color:#6E1F26;margin:0 0 10px">GUARDAR REPORTE</p>
+<h2 style="font-size:22px;font-weight:600;letter-spacing:-0.01em;margin:0">Actividad diaria por vehículo</h2>
+</div>
+<div style="padding:24px 28px;display:flex;flex-direction:column;gap:20px">
+<div>
+<label style="font-size:13px;color:#6B6459;display:block;margin-bottom:8px">Nombre</label>
+<input type="text" value="{{ saveName }}" onChange="{{ setSaveName }}" style="width:100%;box-sizing:border-box;font-family:Archivo,sans-serif;font-size:15px;padding:11px 12px;border:1px solid #C4BCAC;background:#FFFDF9;color:#17140F" />
+</div>
+<div>
+<p style="font-size:13px;color:#6B6459;margin:0 0 10px">Versión</p>
+<div style="display:flex;flex-direction:column;gap:0;border:1px solid #E4DED2">
+<div style="display:grid;grid-template-columns:70px 1fr 120px;gap:14px;padding:12px 16px;border-bottom:1px solid #E4DED2;align-items:center"><span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6B6459">v1</span><span style="font-size:13px;color:#6B6459">Distancia y velocidad máxima</span><span style="font-size:12px;color:#8A8177">12 ago</span></div>
+<div style="display:grid;grid-template-columns:70px 1fr 120px;gap:14px;padding:12px 16px;border-bottom:1px solid #E4DED2;align-items:center"><span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6B6459">v2</span><span style="font-size:13px;color:#6B6459">+ tiempo detenido</span><span style="font-size:12px;color:#8A8177">19 ago</span></div>
+<div style="display:grid;grid-template-columns:70px 1fr 120px;gap:14px;padding:12px 16px;align-items:center;background:#F7F3EA"><span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#6E1F26">v3</span><span style="font-size:13px;color:#17140F">+ alertas · esta versión</span><span style="font-size:12px;color:#8A8177">ahora</span></div>
+</div>
+</div>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#3A342B;cursor:pointer">
+<input type="checkbox" checked="{{ shareOn }}" onChange="{{ toggleShare }}" style="margin-top:3px;accent-color:#6E1F26" />
+<span style="line-height:1.5">Compartir con mi equipo. Cada usuario verá solo los datos que su SecurityContext permite.</span>
+</label>
+</div>
+<div style="padding:20px 28px;border-top:1px solid #E4DED2;display:flex;justify-content:flex-end;gap:10px">
+<button type="button" onClick="{{ closeSave }}" style="font-family:Archivo,sans-serif;font-size:13px;background:transparent;border:1px solid #C4BCAC;color:#17140F;padding:10px 18px;cursor:pointer">Cancelar</button>
+<button type="button" onClick="{{ confirmSave }}" style="font-family:Archivo,sans-serif;font-size:13px;font-weight:500;background:#6E1F26;color:#F2EEE6;border:none;padding:11px 20px;cursor:pointer">Guardar v3</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ toastOn }}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#17140F;color:#F2EEE6;padding:14px 22px;display:flex;gap:14px;align-items:center;z-index:60;box-shadow:0 12px 30px rgba(23,20,15,0.3)">
+<span style="font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:0.12em;color:#C6A08A">GUARDADO</span>
+<span style="font-size:14px">{{ toastText }}</span>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;showHarness&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;PoC&quot;}}">
+const DIMS = [
+  { id: 'vehicle.plate', label: 'Matrícula' },
+  { id: 'calendar.day', label: 'Día' },
+  { id: 'customer.name', label: 'Cliente' },
+  { id: 'distributor.name', label: 'Distribuidor' },
+  { id: 'alert.type', label: 'Tipo de alerta' },
+  { id: 'alert.severity', label: 'Severidad' }
+];
+const METRICS = [
+  { id: 'distance.total', label: 'Distancia total' },
+  { id: 'speed.maximum', label: 'Velocidad máxima' },
+  { id: 'speed.average', label: 'Velocidad media' },
+  { id: 'idle.totalTime', label: 'Tiempo detenido' },
+  { id: 'trip.count', label: 'Viajes' },
+  { id: 'alert.count', label: 'Alertas' }
+];
+const DATASETS = [
+  { id: 'vehicleActivity', label: 'Actividad de vehículos' },
+  { id: 'tripSummary', label: 'Viajes' },
+  { id: 'alertSummary', label: 'Alertas' }
+];
+const BASE = [
+  { plate: 'ABC-1234', day: '2026-08-03', customer: 'Cliente A1', distributor: 'Dist. 01', alertType: 'Exceso de velocidad', severity: 'Alta', distance: 412.4, max: 118, avg: 62, idle: '1h 12m', trips: 9, alerts: 4 },
+  { plate: 'DEF-5678', day: '2026-08-03', customer: 'Cliente A1', distributor: 'Dist. 01', alertType: 'Frenada brusca', severity: 'Media', distance: 338.1, max: 96, avg: 55, idle: '2h 04m', trips: 7, alerts: 2 },
+  { plate: 'GHI-9012', day: '2026-08-04', customer: 'Cliente A1', distributor: 'Dist. 01', alertType: 'Exceso de velocidad', severity: 'Alta', distance: 276.9, max: 131, avg: 71, idle: '0h 48m', trips: 6, alerts: 6 },
+  { plate: 'JKL-3456', day: '2026-08-04', customer: 'Cliente A1', distributor: 'Dist. 02', alertType: 'Ralentí prolongado', severity: 'Baja', distance: 210.5, max: 88, avg: 49, idle: '3h 27m', trips: 5, alerts: 1 },
+  { plate: 'MNO-7890', day: '2026-08-05', customer: 'Cliente A1', distributor: 'Dist. 02', alertType: 'Salida de zona', severity: 'Media', distance: 156.4, max: 104, avg: 58, idle: '1h 33m', trips: 4, alerts: 3 },
+  { plate: 'PQR-2345', day: '2026-08-05', customer: 'Cliente A1', distributor: 'Dist. 02', alertType: 'Frenada brusca', severity: 'Media', distance: 132.8, max: 79, avg: 44, idle: '0h 51m', trips: 3, alerts: 2 },
+  { plate: 'STU-6789', day: '2026-08-06', customer: 'Cliente A1', distributor: 'Dist. 01', alertType: 'Exceso de velocidad', severity: 'Alta', distance: 98.2, max: 126, avg: 67, idle: '0h 22m', trips: 2, alerts: 5 },
+  { plate: 'VWX-0123', day: '2026-08-06', customer: 'Cliente A1', distributor: 'Dist. 01', alertType: 'Ralentí prolongado', severity: 'Baja', distance: 74.6, max: 71, avg: 41, idle: '4h 08m', trips: 2, alerts: 1 }
+];
+const ERRORS = {
+  timeout: {
+    code: 'QUERY_TIMEOUT', http: '504',
+    title: 'La consulta superó el tiempo máximo de ejecución',
+    body: 'Trino canceló la consulta a los 60 s. Reduce el rango de fechas o el número de unidades, o ejecútala en segundo plano.',
+    trace: 'trace_id      8c31-77ba\ntrino_query   20260822_141233_00042\nrows_scanned  1.284.902.117\nstatus        CANCELLED'
+  },
+  cube: {
+    code: 'PROVIDER_UNAVAILABLE', http: '503',
+    title: 'La capa semántica no está disponible',
+    body: 'CubeSemanticProvider no responde. Los reportes guardados no se han perdido: la definición es canónica y no depende del proveedor.',
+    trace: 'trace_id      2fa9-04d1\nprovider      CubeSemanticProvider\nupstream      connect ECONNREFUSED\nstatus        UNAVAILABLE'
+  },
+  forbidden: {
+    code: 'DATASET_FORBIDDEN', http: '403',
+    title: 'No tienes acceso a este dataset',
+    body: 'Tu SecurityContext no incluye permiso sobre silver_location_events. La consulta se rechazó antes de llegar a Trino.',
+    trace: 'trace_id      b704-1e59\ntenant_id     TENANT-A\ndataset       silver_location_events\npolicy        deny (scope)\nstatus        FORBIDDEN'
+  }
+};
+const HYP = [
+  ['H1', 'Semantic Modeling', 'PASS'], ['H2', 'Query Abstraction', 'PASS'],
+  ['H3', 'Trino', 'PASS'], ['H4', 'Multitenancy', 'PASS'],
+  ['H5', 'Performance', 'PARCIAL'], ['H6', 'Scale', 'EN CURSO'],
+  ['H7', 'Maintainability', 'PASS'], ['H8', 'OSS', 'PARCIAL']
+];
+const SCEN = [
+  ['P1 · Simple aggregate', 0.9, 0.3], ['P2 · Typical interactive', 4.1, 1.2],
+  ['P3 · Large historical', 38.0, 9.4], ['P4 · Complex joins', 11.8, 3.6],
+  ['P5 · High cardinality', 24.5, 14.1]
+];
+
+class Component extends DCLogic {
+  state = {
+    screen: 'catalog', catalogTab: 'mine',
+    dataset: 'vehicleActivity',
+    dims: ['vehicle.plate', 'calendar.day'],
+    mets: ['distance.total', 'speed.maximum'],
+    customer: 'CUSTOMER-A1', from: '2026-08-01', to: '2026-08-31', speedGt: 0,
+    run: 'idle', view: 'table', errorKind: null, cache: 'miss',
+    provider: 'cube', saveOpen: false, saveName: 'Actividad diaria por vehículo',
+    share: true, toast: null
+  };
+
+  componentWillUnmount() { clearTimeout(this._t); clearTimeout(this._tt); }
+
+  go = (s) => () => this.setState({ screen: s });
+
+  execute = (opts) => {
+    clearTimeout(this._t);
+    const o = opts || {};
+    if (o.error) { this.setState({ run: 'error', errorKind: o.error }); return; }
+    if (o.async) { this.setState({ run: 'async', errorKind: null }); return; }
+    this.setState({ run: 'running', errorKind: null, cache: o.cache || 'miss' });
+    this._t = setTimeout(() => this.setState({ run: 'done' }), o.cache === 'hit' ? 350 : 1300);
+  };
+
+  toggleIn = (key, id) => () => this.setState(s => {
+    const cur = s[key];
+    const next = cur.indexOf(id) >= 0 ? cur.filter(x => x !== id) : cur.concat([id]);
+    return { [key]: next, run: s.run === 'done' ? 'idle' : s.run };
+  });
+
+  tabStyle(on) {
+    return 'font-family:Archivo,sans-serif;font-size:13px;font-weight:500;white-space:nowrap;padding:8px 14px;border:none;cursor:pointer;background:' +
+      (on ? '#F2EEE6' : 'transparent') + ';color:' + (on ? '#17140F' : '#BDB4A6');
+  }
+  catTab(on) {
+    return 'font-family:Archivo,sans-serif;font-size:13px;font-weight:500;padding:11px 18px;cursor:pointer;background:' +
+      (on ? '#FFFDF9' : '#E4DED2') + ';color:' + (on ? '#17140F' : '#6B6459') +
+      ';border:1px solid #D6CFC1;border-bottom:' + (on ? '1px solid #FFFDF9' : '1px solid #D6CFC1') + ';position:relative;top:1px';
+  }
+  viewTab(on) {
+    return 'font-family:Archivo,sans-serif;font-size:13px;font-weight:500;padding:9px 18px;cursor:pointer;border:1px solid ' +
+      (on ? '#17140F' : '#D6CFC1') + ';background:' + (on ? '#17140F' : '#FFFDF9') + ';color:' + (on ? '#F2EEE6' : '#6B6459');
+  }
+  chipStyle(on) {
+    return 'font-family:Archivo,sans-serif;font-size:12.5px;padding:7px 11px;cursor:pointer;border:1px solid ' +
+      (on ? '#6E1F26' : '#D6CFC1') + ';background:' + (on ? '#6E1F26' : '#FFFDF9') + ';color:' + (on ? '#F2EEE6' : '#3A342B');
+  }
+  badge(state) {
+    const c = state === 'PASS' || state === 'activo' ? '#3A6B4A' : (state === 'EN CURSO' || state === 'borrador' ? '#8A6B2A' : '#6E1F26');
+    return 'font-family:\'Roboto Mono\',monospace;font-size:11px;letter-spacing:0.06em;color:' + c + ';border:1px solid ' + c + ';padding:4px 8px;text-align:center';
+  }
+
+  selectedRows() {
+    const s = this.state;
+    return BASE.filter(r => r.max > s.speedGt);
+  }
+
+  renderVals() {
+    const s = this.state;
+    const cols = DIMS.filter(d => s.dims.indexOf(d.id) >= 0).concat(METRICS.filter(m => s.mets.indexOf(m.id) >= 0));
+    const valueOf = (r, id) => ({
+      'vehicle.plate': r.plate, 'calendar.day': r.day, 'customer.name': r.customer,
+      'distributor.name': r.distributor, 'alert.type': r.alertType, 'alert.severity': r.severity,
+      'distance.total': r.distance.toFixed(1) + ' km', 'speed.maximum': r.max + ' km/h',
+      'speed.average': r.avg + ' km/h', 'idle.totalTime': r.idle,
+      'trip.count': String(r.trips), 'alert.count': String(r.alerts)
+    })[id];
+    const isNum = (id) => METRICS.some(m => m.id === id);
+    const grid = 'display:grid;grid-template-columns:repeat(' + Math.max(cols.length, 1) + ',minmax(120px,1fr));gap:20px;';
+    const rows = this.selectedRows();
+    const maxDist = Math.max.apply(null, rows.map(r => r.distance).concat([1]));
+    const firstMetric = cols.find(c => isNum(c.id));
+
+    return {
+      isCatalog: s.screen === 'catalog', isDesigner: s.screen === 'designer',
+      isAdmin: s.screen === 'admin', isEvidence: s.screen === 'evidence', isMobile: s.screen === 'mobile',
+      goCatalog: this.go('catalog'), goDesigner: this.go('designer'), goAdmin: this.go('admin'),
+      goEvidence: this.go('evidence'), goMobile: this.go('mobile'),
+      tabCatalog: this.tabStyle(s.screen === 'catalog'), tabDesigner: this.tabStyle(s.screen === 'designer'),
+      tabAdmin: this.tabStyle(s.screen === 'admin'), tabEvidence: this.tabStyle(s.screen === 'evidence'),
+      tabMobile: this.tabStyle(s.screen === 'mobile'),
+
+      catTabMine: this.catTab(s.catalogTab === 'mine'), catTabShared: this.catTab(s.catalogTab === 'shared'),
+      tabMine: () => this.setState({ catalogTab: 'mine' }), tabShared: () => this.setState({ catalogTab: 'shared' }),
+      newReport: () => this.setState({ screen: 'designer', run: 'idle' }),
+      reports: (s.catalogTab === 'mine' ? [
+        ['Actividad diaria por vehículo', 'vehicleActivity', 'hace 2 h', 'Yo', 'v3'],
+        ['Alertas por tipo y severidad', 'alertSummary', 'ayer', 'Yo', 'v1'],
+        ['Resumen de viajes · agosto', 'tripSummary', 'hace 3 días', 'Yo', 'v2'],
+        ['Tiempo detenido por cliente', 'vehicleActivity', 'hace 1 semana', 'Yo', 'v1']
+      ] : [
+        ['Conducción · flota completa', 'vehicleActivity', 'hace 5 h', 'M. Rojas', 'v4'],
+        ['Excesos de velocidad', 'alertSummary', 'hace 2 días', 'J. Peña', 'v2'],
+        ['Kilometraje por distribuidor', 'vehicleActivity', 'hace 4 días', 'L. Cárdenas', 'v1']
+      ]).map(r => ({
+        name: r[0], dataset: r[1], updated: r[2], author: r[3], version: r[4],
+        open: () => this.setState({ screen: 'designer', run: 'done', view: 'table' })
+      })),
+
+      datasets: DATASETS.map(d => ({
+        id: d.id, label: d.label,
+        pick: () => this.setState({ dataset: d.id, run: 'idle' }),
+        style: 'text-align:left;cursor:pointer;padding:11px 13px;background:' + (s.dataset === d.id ? '#F7EFEA' : '#FFFDF9') +
+          ';border:1px solid ' + (s.dataset === d.id ? '#6E1F26' : '#D6CFC1')
+      })),
+      dimensions: DIMS.map(d => ({ label: d.label, toggle: this.toggleIn('dims', d.id), style: this.chipStyle(s.dims.indexOf(d.id) >= 0) })),
+      metrics: METRICS.map(m => ({ label: m.label, toggle: this.toggleIn('mets', m.id), style: this.chipStyle(s.mets.indexOf(m.id) >= 0) })),
+
+      customer: s.customer, dateFrom: s.from, dateTo: s.to, speedGt: s.speedGt,
+      speedLabel: s.speedGt === 0 ? 'sin filtro' : '> ' + s.speedGt,
+      setCustomer: (e) => this.setState({ customer: e.target.value, run: 'idle' }),
+      setFrom: (e) => this.setState({ from: e.target.value, run: 'idle' }),
+      setTo: (e) => this.setState({ to: e.target.value, run: 'idle' }),
+      setSpeed: (e) => this.setState({ speedGt: Number(e.target.value), run: 'idle' }),
+
+      queryChips: [{ t: 'dataset: ' + s.dataset, k: 1 }]
+        .concat(s.dims.map(d => ({ t: d, k: 2 })))
+        .concat(s.mets.map(m => ({ t: m, k: 3 })))
+        .concat([{ t: 'calendar.date BETWEEN ' + s.from + ' → ' + s.to, k: 4 }])
+        .concat(s.speedGt > 0 ? [{ t: 'speed.maximum > ' + s.speedGt, k: 4 }] : [])
+        .map(c => ({
+          text: c.t,
+          style: 'font-family:\'Roboto Mono\',monospace;font-size:11.5px;padding:5px 9px;' +
+            (c.k === 1 ? 'background:#17140F;color:#F2EEE6' : c.k === 2 ? 'border:1px solid #C4BCAC;color:#3A342B' :
+             c.k === 3 ? 'border:1px solid #6E1F26;color:#6E1F26' : 'background:#E4DED2;color:#3A342B')
+        })),
+
+      run: () => this.execute({ cache: s.cache }),
+      reset: () => this.setState({ run: 'idle', errorKind: null }),
+      isIdle: s.run === 'idle', isRunning: s.run === 'running', isAsync: s.run === 'async',
+      isError: s.run === 'error', isDone: s.run === 'done',
+      isTable: s.view === 'table', isChart: s.view === 'chart',
+      showTable: () => this.setState({ view: 'table' }), showChart: () => this.setState({ view: 'chart' }),
+      viewTabTable: this.viewTab(s.view === 'table'), viewTabChart: this.viewTab(s.view === 'chart'),
+
+      errorCode: s.errorKind ? ERRORS[s.errorKind].code : '',
+      errorHttp: s.errorKind ? ERRORS[s.errorKind].http : '',
+      errorTitle: s.errorKind ? ERRORS[s.errorKind].title : '',
+      errorBody: s.errorKind ? ERRORS[s.errorKind].body : '',
+      errorTrace: s.errorKind ? ERRORS[s.errorKind].trace : '',
+
+      rowCountLabel: rows.length + ' filas',
+      latencyLabel: s.cache === 'hit' ? '0,31 s' : '1,42 s',
+      cacheLabel: s.cache === 'hit' ? 'cache hit' : 'cache miss',
+
+      headerRowStyle: grid + 'padding:13px 24px;border-bottom:1px solid #D6CFC1;background:#F5F1E8',
+      columns: cols.map(c => ({
+        label: c.label,
+        style: 'font-family:\'Roboto Mono\',monospace;font-size:11px;letter-spacing:0.12em;color:#6B6459;text-align:' + (isNum(c.id) ? 'right' : 'left')
+      })),
+      rows: rows.map((r, i) => ({
+        style: grid + 'padding:14px 24px;border-bottom:1px solid #E4DED2;background:' + (i % 2 ? '#FCFAF5' : '#FFFDF9'),
+        cells: cols.map(c => ({
+          value: valueOf(r, c.id),
+          style: (isNum(c.id) ? 'font-family:\'Roboto Mono\',monospace;font-size:13px;text-align:right' : 'font-size:14px') + ';color:#17140F'
+        }))
+      })),
+
+      chartTitle: (firstMetric ? firstMetric.label : 'Distancia total') + ' por matrícula',
+      chartUnit: 'top ' + rows.length,
+      bars: rows.map(r => ({
+        label: r.plate, value: r.distance.toFixed(1),
+        barStyle: 'position:absolute;left:0;top:0;height:22px;background:#6E1F26;width:' + Math.round(r.distance / maxDist * 100) + '%'
+      })),
+
+      harnessOn: this.props.showHarness !== false,
+      simWarm: () => { this.setState({ cache: 'hit' }); this.execute({ cache: 'hit' }); },
+      simCold: () => { this.setState({ cache: 'miss' }); this.execute({ cache: 'miss' }); },
+      simAsync: () => this.execute({ async: true }),
+      simTimeout: () => this.execute({ error: 'timeout' }),
+      simCubeDown: () => this.execute({ error: 'cube' }),
+      simForbidden: () => this.execute({ error: 'forbidden' }),
+      simMock: () => this.setState({ provider: s.provider === 'cube' ? 'mock' : 'cube' }),
+      mockLabel: s.provider === 'cube' ? 'provider: CubeSemanticProvider' : 'provider: MockSemanticProvider',
+      mockBtnStyle: 'font-family:\'Roboto Mono\',monospace;font-size:11px;padding:6px 11px;cursor:pointer;border:1px solid ' +
+        (s.provider === 'mock' ? '#C6A08A' : '#3A342B') + ';background:' + (s.provider === 'mock' ? '#C6A08A' : 'transparent') +
+        ';color:' + (s.provider === 'mock' ? '#17140F' : '#BDB4A6'),
+
+      adminDims: [
+        ['Matrícula', 'unit_daily_activity.plate', 'activo'],
+        ['Día', 'unit_daily_activity.date', 'activo'],
+        ['Cliente', 'unit_daily_activity.customer_id', 'activo'],
+        ['Distribuidor', 'unit_daily_activity.distributor_id', 'activo'],
+        ['Tipo de alerta', 'alert_summary.alert_type', 'borrador']
+      ].map(d => ({ name: d[0], column: d[1], state: d[2], badge: this.badge(d[2]) })),
+      adminMetrics: [
+        ['Distancia total', 'SUM(distance_km)', 'activo'],
+        ['Velocidad máxima', 'MAX(max_speed)', 'activo'],
+        ['Velocidad media', 'AVG(avg_speed)', 'activo'],
+        ['Tiempo detenido', 'SUM(idle_seconds)', 'borrador'],
+        ['Alertas', 'SUM(alert_count)', 'activo']
+      ].map(m => ({ name: m[0], agg: m[1], state: m[2], badge: this.badge(m[2]) })),
+
+      hypotheses: HYP.map(h => ({ id: h[0], label: h[1], state: h[2], badge: this.badge(h[2]) })),
+      scenarios: SCEN.map(sc => ({
+        id: sc[0], values: 'cold ' + sc[1].toFixed(1) + ' s · warm ' + sc[2].toFixed(1) + ' s',
+        coldStyle: 'position:absolute;left:0;top:0;height:8px;background:#C6A08A;width:' + Math.round(sc[1] / 38 * 100) + '%',
+        warmStyle: 'position:absolute;left:0;top:0;height:8px;background:#6E1F26;width:' + Math.round(sc[2] / 38 * 100) + '%'
+      })),
+
+      saveOpen: s.saveOpen, saveName: s.saveName, shareOn: s.share,
+      openSave: () => this.setState({ saveOpen: true }),
+      closeSave: () => this.setState({ saveOpen: false }),
+      setSaveName: (e) => this.setState({ saveName: e.target.value }),
+      toggleShare: () => this.setState({ share: !s.share }),
+      confirmSave: () => {
+        clearTimeout(this._tt);
+        this.setState({ saveOpen: false, toast: s.saveName + ' · v3' });
+        this._tt = setTimeout(() => this.setState({ toast: null }), 2600);
+      },
+      toastOn: !!s.toast, toastText: s.toast || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

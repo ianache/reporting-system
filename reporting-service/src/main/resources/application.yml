@@ -1,0 +1,26 @@
+app:
+  cube:
+    base-url: ${CUBE_BASE_URL:http://localhost:4000}
+    api-secret: ${CUBE_API_SECRET:phase0-secret}
+  hot:
+    base-url: ${HOT_BASE_URL:http://localhost:8123}
+    user: ${HOT_USER:poc}
+    password: ${HOT_PASSWORD:phase0-secret}
+  security:
+    keycloak:
+      issuer-uri: ${KEYCLOAK_ISSUER_URI:https://oauth2.qa.comsatel.com.pe/realms/microservicios}
+      jwks-uri: ${KEYCLOAK_JWKS_URI:https://oauth2.qa.comsatel.com.pe/realms/microservicios/protocol/openid-connect/certs}
+
+management:
+  tracing:
+    sampling:
+      probability: ${MANAGEMENT_TRACING_SAMPLING:1.0}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus

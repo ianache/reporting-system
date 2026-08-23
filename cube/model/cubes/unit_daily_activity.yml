@@ -1,0 +1,71 @@
+cubes:
+  - name: unit_daily_activity
+    sql_table: unit_daily_activity
+    joins:
+      - name: trip_summary
+        relationship: many_to_one
+        sql: "{CUBE}.unit_id = {trip_summary.unit_id} AND {CUBE}.activity_date = {trip_summary.activity_date}"
+      - name: alert_summary
+        relationship: many_to_one
+        sql: "{CUBE}.unit_id = {alert_summary.unit_id} AND {CUBE}.activity_date = {alert_summary.activity_date}"
+    measures:
+      - name: total_distance
+        type: sum
+        sql: distance_km
+      - name: max_speed
+        type: max
+        sql: max_speed
+      - name: avg_speed
+        type: avg
+        sql: avg_speed
+      - name: idle_seconds
+        type: sum
+        sql: idle_seconds
+      - name: event_count
+        type: sum
+        sql: event_count
+    pre_aggregations:
+      - name: daily_activity_rollup
+        measures:
+          - total_distance
+          - max_speed
+          - avg_speed
+          - idle_seconds
+          - event_count
+        dimensions:
+          - tenant_id
+          - customer_id
+          - unit_id
+          - activity_date
+        time_dimension: activity_date
+        granularity: day
+      - name: daily_activity_with_trip_alert_rollup
+        measures:
+          - total_distance
+          - trip_summary.trip_count
+          - alert_summary.alert_count
+        dimensions:
+          - tenant_id
+          - customer_id
+          - unit_id
+          - activity_date
+        time_dimension: activity_date
+        granularity: day
+    dimensions:
+      - name: activity_key
+        sql: "CONCAT({CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+        type: string
+        primary_key: true
+        public: false
+      - name: tenant_id
+        sql: tenant_id
+        type: string
+      - name: customer_id
+        sql: customer_id
+        type: string
+      - name: unit_id
+        sql: unit_id
+        type: string
+      - name: activity_date
+        sql: activity_date
+        type: time

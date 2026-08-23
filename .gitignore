@@ -1,0 +1,10 @@
+.cubestore/
+target/
+**/target/
+graphify-out/
+phase0/cube/.cubestore/
+phase0/cubestore/
+lakehouse/generator/out/
+**/__pycache__/
+.pytest_cache/
+tests/performance/results/

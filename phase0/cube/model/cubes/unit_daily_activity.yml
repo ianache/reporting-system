@@ -1,0 +1,23 @@
+cubes:
+  - name: unit_daily_activity
+    sql_table: unit_daily_activity
+    measures:
+      - name: total_distance
+        type: sum
+        sql: distance_km
+    dimensions:
+      - name: tenant_id
+        sql: tenant_id
+        type: string
+      - name: unit_id
+        sql: unit_id
+        type: string
+    access_policy:
+      - group: "*"
+        member_level:
+          includes: "*"
+        row_level:
+          filters:
+            - member: tenant_id
+              operator: equals
+              values: ["{ securityContext.tenant_id }"]

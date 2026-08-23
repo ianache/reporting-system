@@ -1,0 +1,19 @@
+cubes:
+  - name: trip_summary
+    sql_table: trip_summary
+    measures:
+      - name: trip_count
+        type: sum
+        sql: trip_count
+    dimensions:
+      - name: trip_key
+        sql: "CONCAT({CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+        type: string
+        primary_key: true
+        public: false
+      - name: unit_id
+        sql: unit_id
+        type: string
+      - name: activity_date
+        sql: activity_date
+        type: time

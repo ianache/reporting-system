@@ -8,6 +8,7 @@ app:
     base-url: ${HOT_BASE_URL:http://localhost:8123}
     user: ${HOT_USER:poc}
     password: ${HOT_PASSWORD:phase0-secret}
+    max-age-seconds: ${HOT_MAX_AGE_SECONDS:300}
   security:
     keycloak:
       issuer-uri: ${KEYCLOAK_ISSUER_URI:https://oauth2.qa.comsatel.com.pe/realms/microservicios}

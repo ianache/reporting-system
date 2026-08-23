@@ -39,7 +39,8 @@ public class ReportingConfiguration {
     HotQueryClient hotQueryClient(
             @Value("${app.hot.base-url:http://localhost:8123}") String baseUrl,
             @Value("${app.hot.user:poc}") String user,
-            @Value("${app.hot.password:phase0-secret}") String password) {
-        return new HotQueryClient(baseUrl, user, password);
+            @Value("${app.hot.password:phase0-secret}") String password,
+            @Value("${app.hot.max-age-seconds:300}") long maxAgeSeconds) {
+        return new HotQueryClient(baseUrl, user, password, java.time.Duration.ofSeconds(maxAgeSeconds));
     }
 }

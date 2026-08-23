@@ -1,0 +1,148 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tempo-config
+  namespace: cl2-reporting
+data:
+  tempo.yml: |
+    server:
+      http_listen_port: 3200
+    distributor:
+      receivers:
+        otlp:
+          protocols:
+            grpc:
+              endpoint: 0.0.0.0:4317
+            http:
+              endpoint: 0.0.0.0:4318
+    storage:
+      trace:
+        backend: local
+        local:
+          path: /tmp/tempo/blocks
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observability
+  namespace: cl2-reporting
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: observability }
+  template:
+    metadata:
+      labels: { app: observability }
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.5.0
+          args: [--config.file=/etc/prometheus/prometheus.yml]
+          ports: [{ containerPort: 9090 }]
+          volumeMounts:
+            - name: prometheus-config
+              mountPath: /etc/prometheus/prometheus.yml
+              subPath: prometheus.yml
+          readinessProbe: { httpGet: { path: /-/ready, port: 9090 }, initialDelaySeconds: 10 }
+          livenessProbe: { httpGet: { path: /-/healthy, port: 9090 }, initialDelaySeconds: 30 }
+        - name: tempo
+          image: grafana/tempo:2.8.2
+          args: [-config.file=/etc/tempo/tempo.yml]
+          ports: [{ containerPort: 4318 }]
+          volumeMounts:
+            - name: tempo-config
+              mountPath: /etc/tempo/tempo.yml
+              subPath: tempo.yml
+          readinessProbe: { tcpSocket: { port: 4318 }, initialDelaySeconds: 10 }
+          livenessProbe: { tcpSocket: { port: 4318 }, initialDelaySeconds: 30 }
+        - name: grafana
+          image: grafana/grafana:12.1.0
+          ports: [{ containerPort: 3000 }]
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: admin
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: reporting-secrets, key: GRAFANA_ADMIN_PASSWORD } }
+          volumeMounts:
+            - name: grafana-provisioning
+              mountPath: /etc/grafana/provisioning/datasources/prometheus.yml
+              subPath: prometheus.yml
+            - name: grafana-provisioning
+              mountPath: /etc/grafana/provisioning/dashboards/dashboard.yml
+              subPath: dashboard.yml
+            - name: grafana-provisioning
+              mountPath: /var/lib/grafana/dashboards/cl2-reporting.json
+              subPath: cl2-reporting.json
+          readinessProbe: { httpGet: { path: /api/health, port: 3000 }, initialDelaySeconds: 15 }
+          livenessProbe: { httpGet: { path: /api/health, port: 3000 }, initialDelaySeconds: 30 }
+      volumes:
+        - name: prometheus-config
+          configMap: { name: prometheus-config }
+        - name: tempo-config
+          configMap: { name: tempo-config }
+        - name: grafana-provisioning
+          configMap: { name: grafana-provisioning }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: cl2-reporting
+spec:
+  selector: { app: observability }
+  ports: [{ name: web, port: 9090, targetPort: 9090 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tempo
+  namespace: cl2-reporting
+spec:
+  selector: { app: observability }
+  ports: [{ name: otlp-http, port: 4318, targetPort: 4318 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: cl2-reporting
+spec:
+  selector: { app: observability }
+  ports: [{ name: web, port: 3000, targetPort: 3000 }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-provisioning
+  namespace: cl2-reporting
+data:
+  prometheus.yml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+  dashboard.yml: |
+    apiVersion: 1
+    providers:
+      - name: CL2 Reporting
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+  cl2-reporting.json: |
+    {
+      "title": "CL2 Reporting Operations",
+      "schemaVersion": 39,
+      "panels": [
+        {"type":"timeseries","title":"Reporting request rate","targets":[{"expr":"sum(rate(reporting_semantic_query_total[5m]))"}]},
+        {"type":"timeseries","title":"Semantic latency (p95)","targets":[{"expr":"histogram_quantile(0.95, sum(rate(reporting_semantic_query_duration_seconds_bucket[5m])) by (le))"}]},
+        {"type":"timeseries","title":"Reporting error rate","targets":[{"expr":"sum(rate(reporting_semantic_query_total{status=\"error\"}[5m]))"}]},
+        {"type":"timeseries","title":"Downstream query correlation availability","targets":[{"expr":"sum by (available) (rate(reporting_cube_query_correlation_total[5m]))"}]},
+        {"type":"stat","title":"Pre-aggregation refresh status","targets":[{"expr":"max by (tenant_id) (reporting_preaggregation_refresh_last_success)"}]},
+        {"type":"stat","title":"Cube availability","targets":[{"expr":"max(up{job=\"cube\"})"}]},
+        {"type":"timeseries","title":"Reporting service CPU usage","targets":[{"expr":"avg(process_cpu_usage{job=\"reporting-service\"})"}]},
+        {"type":"timeseries","title":"Reporting service heap memory","targets":[{"expr":"sum(jvm_memory_used_bytes{job=\"reporting-service\",area=\"heap\"})"}]}
+      ]
+    }

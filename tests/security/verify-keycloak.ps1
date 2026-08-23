@@ -6,6 +6,7 @@ $adminUser = if ($env:KEYCLOAK_ADMIN_USER) { $env:KEYCLOAK_ADMIN_USER } else { '
 $clientId = if ($env:KEYCLOAK_CLIENT_ID) { $env:KEYCLOAK_CLIENT_ID } else { 'tenants-reporting-service' }
 $adminPassword = $env:KEYCLOAK_ADMIN_PASSWORD
 if ([string]::IsNullOrWhiteSpace($adminPassword)) { throw 'Set KEYCLOAK_ADMIN_PASSWORD before running this verification.' }
+$tenantClaimName = if ($env:REPORTING_TENANT_CLAIM) { $env:REPORTING_TENANT_CLAIM } else { 'tenant_id' }
 
 $admin = (Invoke-RestMethod -Method Post -Uri "$base/realms/master/protocol/openid-connect/token" `
     -Body @{ client_id = 'admin-cli'; grant_type = 'password'; username = $adminUser; password = $adminPassword } `
@@ -22,5 +23,7 @@ $payload = $parts[1].Replace('-', '+').Replace('_', '/')
 while ($payload.Length % 4) { $payload += '=' }
 $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)) | ConvertFrom-Json
 if ($claims.iss -ne $issuer) { throw "Unexpected issuer: $($claims.iss)" }
-if ([string]::IsNullOrWhiteSpace($claims.tenant_id)) { throw 'tenant_id claim is absent.' }
-Write-Output "PASS: Keycloak token issuer=$($claims.iss), client=$($claims.azp), tenant_id claim present."
+$tenantProperty = $claims.PSObject.Properties[$tenantClaimName]
+$tenantClaim = if ($null -eq $tenantProperty) { $null } else { $tenantProperty.Value }
+if ([string]::IsNullOrWhiteSpace([string]$tenantClaim)) { throw "$tenantClaimName claim is absent." }
+Write-Output "PASS: Keycloak token issuer=$($claims.iss), client=$($claims.azp), $tenantClaimName claim present."

@@ -69,9 +69,9 @@ Acceptance: joins/views and access-policy results are recorded in the capability
 ### 5. Performance evidence
 
 - Complete the P5 model with millisecond-level event timestamps or explicitly document the supported proxy metric.
-- Automate raw versus pre-aggregation measurements for latency, CPU, memory, storage and refresh duration.
+- Automate raw versus pre-aggregation serving measurements for latency, CPU, memory, network and refresh duration; defer storage growth until refresh-phase instrumentation exists.
 - Provide a reproducible nominal-L dataset/load/benchmark command for a host with sufficient capacity.
-- Keep cold-build and warm-serving results separate.
+- Keep post-refresh serving and warm-serving results separate; capture refresh duration independently and defer cold-build resource/storage claims until that phase is instrumented.
 
 Acceptance: M evidence remains reproducible; P5 shape is explicit; raw/pre-aggregation resource delta is measured; the L run is either completed on a suitable host or reported as externally blocked with exact requirements.
 

@@ -1,14 +1,13 @@
+const configuredTenantIds = () => [...new Set(
+  (process.env.CUBE_TENANT_IDS || 'TENANT-A')
+    .split(',')
+    .map((tenantId) => tenantId.trim())
+    .filter(Boolean),
+)];
+
 module.exports = {
-  // PoC refresh contexts. Production should derive these from the tenant
-  // registry rather than maintaining a static list.
-  scheduledRefreshContexts: () => [
-    { securityContext: { tenant_id: 'TENANT-A' } },
-    { securityContext: { tenant_id: 'TENANT-001' } },
-    { securityContext: { tenant_id: 'TENANT-002' } },
-    { securityContext: { tenant_id: 'TENANT-003' } },
-    { securityContext: { tenant_id: 'TENANT-004' } },
-    { securityContext: { tenant_id: 'TENANT-005' } },
-  ],
+  scheduledRefreshContexts: () => configuredTenantIds()
+    .map((tenantId) => ({ securityContext: { tenant_id: tenantId } })),
 
   // Keep Cube cache/application isolation aligned with the trusted tenant claim.
   contextToAppId: ({ securityContext }) => {

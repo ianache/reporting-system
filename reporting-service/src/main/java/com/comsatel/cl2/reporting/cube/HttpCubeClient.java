@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 
@@ -33,16 +34,22 @@ public final class HttpCubeClient implements CubeClient {
     private final CubeSecurityContextMapper securityContextMapper;
     private final Duration requestTimeout;
     private final Tracer tracer;
+    private final MeterRegistry meterRegistry;
     private static final int MAX_ATTEMPTS = 3;
 
     public HttpCubeClient(String baseUrl, String apiSecret) {
-        this(baseUrl, apiSecret, null);
+        this(baseUrl, apiSecret, null, null);
     }
 
     public HttpCubeClient(String baseUrl, String apiSecret, Tracer tracer) {
+        this(baseUrl, apiSecret, tracer, null);
+    }
+
+    public HttpCubeClient(String baseUrl, String apiSecret, Tracer tracer, MeterRegistry meterRegistry) {
         this.baseUrl = baseUrl.replaceAll("/$", "");
         this.apiSecret = apiSecret;
         this.tracer = tracer;
+        this.meterRegistry = meterRegistry;
         this.httpClient = HttpClient.newHttpClient();
         this.objectMapper = new ObjectMapper();
         this.securityContextMapper = new CubeSecurityContextMapper();
@@ -61,6 +68,7 @@ public final class HttpCubeClient implements CubeClient {
                     .GET()
                     .build();
             var response = sendWithRetry(request);
+            tagQueryCorrelation(response);
             if (response.statusCode() >= 500) {
                 if (looksLikeStorageFailure(response.body())) {
                     throw new StorageUnavailableException("Storage/catalog is unavailable", null);
@@ -70,7 +78,6 @@ public final class HttpCubeClient implements CubeClient {
             if (response.statusCode() / 100 != 2) {
                 throw new IllegalStateException("Cube request failed with HTTP " + response.statusCode() + ": " + response.body());
             }
-            tagQueryCorrelation(response);
             return toSemanticResult(objectMapper.readTree(response.body()));
         } catch (HttpTimeoutException e) {
             throw new QueryTimeoutException("Cube query exceeded the client timeout", e);
@@ -111,19 +118,23 @@ public final class HttpCubeClient implements CubeClient {
     }
 
     private void tagQueryCorrelation(HttpResponse<String> response) {
-        if (tracer == null) return;
-        Span span = tracer.currentSpan();
-        if (span == null) return;
         var queryId = firstHeader(response, "X-Trino-Query-Id", "X-Query-Id", "X-Cube-Query-Id");
         if (queryId == null || queryId.isBlank()) {
             queryId = queryIdFromBody(response.body());
         }
-        if (queryId == null || queryId.isBlank()) {
-            span.tag("trino_query_id.available", "false");
-            return;
+        var available = queryId != null && !queryId.isBlank();
+        if (tracer != null) {
+            Span span = tracer.currentSpan();
+            if (span != null) {
+                if (available) {
+                    span.tag("trino_query_id", queryId);
+                }
+                span.tag("trino_query_id.available", Boolean.toString(available));
+            }
         }
-        span.tag("trino_query_id", queryId);
-        span.tag("trino_query_id.available", "true");
+        if (meterRegistry != null) {
+            meterRegistry.counter("reporting_cube_query_correlation_total", "available", Boolean.toString(available)).increment();
+        }
     }
 
     private String firstHeader(HttpResponse<String> response, String... names) {
@@ -188,6 +199,7 @@ public final class HttpCubeClient implements CubeClient {
             case "unit_daily_activity.event_count" -> "event.count";
             case "unit_daily_activity.activity_date" -> "calendar.day";
             case "trip_summary.trip_count" -> "trip.count";
+            case "alert_daily_summary.alert_count" -> "alert.count";
             case "alert_summary.alert_count" -> "alert.count";
             case "alert_summary.alert_type" -> "alert.type";
             default -> cubeMember;

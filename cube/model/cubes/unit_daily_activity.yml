@@ -4,10 +4,13 @@ cubes:
     joins:
       - name: trip_summary
         relationship: many_to_one
-        sql: "{CUBE}.unit_id = {trip_summary.unit_id} AND {CUBE}.activity_date = {trip_summary.activity_date}"
-      - name: alert_summary
+        sql: "{CUBE}.tenant_id = {trip_summary.tenant_id} AND {CUBE}.unit_id = {trip_summary.unit_id} AND {CUBE}.activity_date = {trip_summary.activity_date}"
+      - name: alert_daily_summary
         relationship: many_to_one
-        sql: "{CUBE}.unit_id = {alert_summary.unit_id} AND {CUBE}.activity_date = {alert_summary.activity_date}"
+        sql: "{CUBE}.tenant_id = {alert_daily_summary.tenant_id} AND {CUBE}.unit_id = {alert_daily_summary.unit_id} AND {CUBE}.activity_date = {alert_daily_summary.activity_date}"
+      - name: alert_summary
+        relationship: one_to_many
+        sql: "{CUBE}.tenant_id = {alert_summary.tenant_id} AND {CUBE}.unit_id = {alert_summary.unit_id} AND {CUBE}.activity_date = {alert_summary.activity_date}"
     measures:
       - name: total_distance
         type: sum
@@ -24,6 +27,7 @@ cubes:
       - name: event_count
         type: sum
         sql: event_count
+    {% if env_var('PRE_AGGREGATIONS_ENABLED', True) %}
     pre_aggregations:
       - name: daily_activity_rollup
         measures:
@@ -42,8 +46,11 @@ cubes:
       - name: daily_activity_with_trip_alert_rollup
         measures:
           - total_distance
+          - max_speed
+          - avg_speed
+          - idle_seconds
           - trip_summary.trip_count
-          - alert_summary.alert_count
+          - alert_daily_summary.alert_count
         dimensions:
           - tenant_id
           - customer_id
@@ -51,9 +58,10 @@ cubes:
           - activity_date
         time_dimension: activity_date
         granularity: day
+    {% endif %}
     dimensions:
       - name: activity_key
-        sql: "CONCAT({CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+        sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
         type: string
         primary_key: true
         public: false

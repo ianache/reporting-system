@@ -9,14 +9,16 @@ import java.util.List;
 
 public final class CubeQueryMapper {
     public CubeQuery toCubeQuery(SemanticQuery query) {
+        var alertTypeGrain = query.dimensions().stream().anyMatch(dimension -> dimension.id().equals("alert.type"))
+                || query.filters().stream().anyMatch(filter -> filter.field().equals("alert.type"));
         return new CubeQuery(
-                query.metrics().stream().map(this::mapMetric).toList(),
+                query.metrics().stream().map(metric -> mapMetric(metric, alertTypeGrain)).toList(),
                 query.dimensions().stream().map(dimension -> mapMember(dimension.id())).toList(),
                 query.filters().stream().map(this::mapFilter).toList()
         );
     }
 
-    private String mapMetric(SemanticMetric metric) {
+    private String mapMetric(SemanticMetric metric, boolean alertTypeGrain) {
         return switch (metric.id()) {
             case "distance.total" -> "unit_daily_activity.total_distance";
             case "speed.maximum" -> "unit_daily_activity.max_speed";
@@ -24,7 +26,7 @@ public final class CubeQueryMapper {
             case "idle.total" -> "unit_daily_activity.idle_seconds";
             case "event.count" -> "unit_daily_activity.event_count";
             case "trip.count" -> "trip_summary.trip_count";
-            case "alert.count" -> "alert_summary.alert_count";
+            case "alert.count" -> alertTypeGrain ? "alert_summary.alert_count" : "alert_daily_summary.alert_count";
             default -> throw new IllegalArgumentException("Unsupported semantic metric: " + metric.id());
         };
     }

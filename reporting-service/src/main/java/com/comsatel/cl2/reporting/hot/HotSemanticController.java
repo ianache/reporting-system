@@ -28,7 +28,7 @@ public class HotSemanticController {
     public CombinedSemanticResult queryWithHot(@RequestBody SemanticQuery query, @AuthenticationPrincipal Jwt jwt) {
         var context = securityContextResolver.resolve(jwt);
         var historical = semanticProvider.execute(query, context);
-        var hot = hotQueryClient.averageSpeedByUnit(context);
+        var hot = hotQueryClient.averageSpeedByUnitResult(context);
         return new CombinedSemanticResult(historical, hot);
     }
 }

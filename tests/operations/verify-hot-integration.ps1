@@ -38,7 +38,10 @@ try {
     if ($historical.Count -ne 3) { throw "Expected 3 historical rows, got $($historical.Count)." }
     if ($hot.Count -ne 2) { throw "Expected 2 HOT rows, got $($hot.Count)." }
     if (@($hot | Where-Object { $_.'tenant.id' -ne 'TENANT-A' }).Count -ne 0) { throw 'HOT response leaked another tenant.' }
-    Write-Output "PASS: combined historical=$($historical.Count) HOT=$($hot.Count) rows with tenant isolation."
+    if ([string]::IsNullOrWhiteSpace([string]$response.hotObservedAt)) { throw 'HOT response omitted hotObservedAt.' }
+    if ([string]::IsNullOrWhiteSpace([string]$response.hotLatestEventAt)) { throw 'HOT response omitted hotLatestEventAt.' }
+    if (@('CURRENT', 'STALE') -notcontains [string]$response.consistency) { throw "Expected CURRENT or STALE HOT consistency, got $($response.consistency)." }
+    Write-Output "PASS: combined historical=$($historical.Count) HOT=$($hot.Count) rows with tenant isolation and $($response.consistency) freshness."
 
     docker compose stop clickhouse | Out-Null
     try {
@@ -48,7 +51,7 @@ try {
                 -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body $body | Out-Null
         } catch { $failureStatus = $_.Exception.Response.StatusCode.value__ }
         if ($failureStatus -ne 503) { throw "Expected HTTP 503 while HOT is unavailable, got $failureStatus." }
-        Write-Output 'PASS: HOT outage mapped to HTTP 503 STORAGE_UNAVAILABLE.'
+        Write-Output 'PASS: HOT outage returned no partial combined result and mapped to HTTP 503 STORAGE_UNAVAILABLE.'
     } finally {
         docker compose start clickhouse | Out-Null
     }

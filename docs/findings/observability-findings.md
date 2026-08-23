@@ -6,12 +6,10 @@
   `dataset`, `tenant_id`, `query_hash` and `status` labels.
 - `/actuator/health` returned `UP` and `/actuator/prometheus` exposed JVM
   metrics in a running-service verification.
-- Cube/Trino latency and `trino_query_id` are not yet propagated into the
-  reporting-service metrics. Full OpenTelemetry/Tempo/Grafana provisioning is
-  still a follow-up beyond this lightweight PoC instrumentation. Prometheus
-  and Grafana provisioning is now present under `observability/`; the
-  reporting-service scrape target requires the service to be running on the
-  host at port 8090.
+- Prometheus and Grafana provisioning is present under `observability/` and is
+  projected by the Kubernetes observability package. Compose Prometheus uses
+  the concrete supported host-gateway target `host.docker.internal:8090`;
+  Prometheus configuration does not attempt unsupported shell interpolation.
 - Micrometer Tracing with the OpenTelemetry bridge and OTLP exporter is now
   configured, and Tempo is provisioned on ports 4317/4318. The remaining
   verification was attempted with a real Keycloak-authenticated semantic
@@ -22,11 +20,24 @@
   HTTP 200 and Tempo search returned one trace. `trino_query_id` still requires
   Cube/Trino correlation support; the reporting span now carries
   `semantic.dataset`, `tenant_id`, `query_hash` and `cube.provider` attributes.
+- `HttpCubeClientObservabilityTest` verifies three in-process Cube response
+  shapes: `X-Trino-Query-Id`, JSON `queryId`, and a response with no ID. The
+  first two tag the active span with `trino_query_id` and
+  `trino_query_id.available=true`; the third records only
+  `trino_query_id.available=false`. Each response increments
+  `reporting_cube_query_correlation_total` with its `available` label when a
+  meter registry is configured.
 - A direct Cube load response was inspected: it exposes `dataSource`, `dbType`,
   `extDbType`, `external` and refresh metadata, but no query identifier in
-  headers or payload. `trino_query_id` is therefore retained as an explicit
-  integration gap. `HttpCubeClient` now captures `X-Trino-Query-Id`,
-  `X-Query-Id` or equivalent payload fields when a future Cube/provider
-  exposes them, tagging the active span and recording
-  `trino_query_id.available`; the current response records availability as
-  false without fabricating a correlation ID.
+  headers or payload. The current Cube image therefore has no real downstream
+  query ID available; the reporting service records the explicit unavailable
+  state and never fabricates a correlation ID.
+- The refresh dashboard panel is backed by
+  `reporting_preaggregation_refresh_last_success`, emitted only after the
+  refresh workflow reaches `done` or records a refresh failure. All configured
+  tenants are attempted before the script returns a nonzero aggregate status. The metric
+  is pushed to the local Pushgateway at `http://localhost:9091` by default;
+  `REFRESH_METRICS_PUSHGATEWAY_URL` overrides that endpoint. Prometheus
+  scrapes it as `refresh-metrics`. Cube availability remains a separate
+  `up{job="cube"}` panel. Reporting-service CPU and heap panels use
+  Micrometer's `process_cpu_usage` and `jvm_memory_used_bytes`.

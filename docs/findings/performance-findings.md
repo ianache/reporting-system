@@ -36,11 +36,11 @@ status: cache-preaggregation-baseline
   shape. It still requires tenant-context refresh and a repeat benchmark before
   claiming an improvement.
 - P4 rollup comparison on `benchmark_m`, `TENANT-001`, 10 VUs/10 s: the first
-  cold/build-mixed run produced 10 requests at P95 15.24 s; after the rollup
+  historical build/serving-mixed run produced 10 requests at P95 15.24 s; after the rollup
   was warm, the repeat produced 1,116 requests, 0% errors and P95 67.84 ms
   (111.29 req/s). The result demonstrates a large warm-serving improvement,
-  but also a material cold-build penalty that must be managed by refresh
-  scheduling before production use.
+  but it did not isolate refresh-build resources or storage growth and therefore
+  is not retained as cold-build evidence.
 - `tests/operations/refresh-preaggregations.ps1` now automates the recommended
   tenant-scoped refresh and waits for the selected rollups to reach `done`;
   `-IncludeJoinedRollup` enables the P4 rollup explicitly.
@@ -95,8 +95,9 @@ status: cache-preaggregation-baseline
   average 168.26 ms, P95 97.66 ms, minimum 47.28 ms and maximum 2.17 s.
   The maximum reflects the first cold request; the P95 uses the nearest-rank
   sample and is therefore not directly comparable to the sustained k6 runs.
-- Gate 4 evidence is complete for the reproducible M scope, including cold /
-  warm observations, concurrency 1/10/25/50/100, Docker resources and the
+- Gate 4 evidence is complete for the reproducible M serving scope, including
+  post-refresh/warm observations, concurrency 1/10/25/50/100, Docker serving
+  resources and the
   end-to-end reporting API. The nominal L run remains blocked by the local
   8.3 GB free-disk limit: its definition expands to 10,000 units, 365 days,
   10.95 million aggregate rows and 29.2 million location events. A larger
@@ -106,3 +107,61 @@ status: cache-preaggregation-baseline
   (`cube-a`/`cube-b`) behind Nginx on the stable `:4000` endpoint. Restarting
   only `cube-a` under 10 VUs for 15 s produced 5,107 requests, 0% errors and
   P95 50.78 ms; the proxy container healthcheck was healthy after startup.
+
+## Reproducible raw/pre-aggregation evidence
+
+`tests/performance/compare-raw-preaggregation.ps1` records one benchmark
+directory per requested comparison. Run the raw mode first, then the
+pre-aggregation mode against the same `-OutputDirectory`:
+
+```powershell
+$env:CUBE_TOKEN = '<short-lived Cube JWT>'
+$env:CUBEJS_DB_SCHEMA = 'benchmark_m'
+docker compose up -d --force-recreate cube-a cube-b cube-refresh-worker
+$result = '.\tests\performance\results\M-P5-<timestamp>'
+.\tests\performance\compare-raw-preaggregation.ps1 -QueryMode raw -Dataset M -Profile P5 -OutputDirectory $result
+.\tests\performance\compare-raw-preaggregation.ps1 -QueryMode preaggregation -Dataset M -Profile P5 -OutputDirectory $result
+```
+
+The directory keeps mode-specific `post-refresh-serving` and `warm-serving`
+evidence, including k6 stdout/stderr, Docker serving samples, resource summaries, refresh timing
+and `benchmark-metadata.json`. Once both warm-serving modes exist,
+`resource-delta.md` compares CPU, memory, network and refresh-duration deltas
+by container. The comparison uses one shared comparison ID and rejects mixed
+dataset/profile/tenant/query or post-refresh/warm summaries. Network is measured as the
+first-to-last RX/TX delta within each run, not as a cumulative Docker maximum.
+The refresh duration is captured separately; refresh-phase CPU/memory/network
+and pre-aggregation storage growth are not captured, so the harness makes no
+cold-build resource or storage-footprint claim.
+
+Before a raw run, the comparison recreates Cube API/refresh-worker services
+with `PRE_AGGREGATIONS_ENABLED=false`, which removes the rollup definitions
+from the rendered Cube model. Before a pre-aggregation run, it recreates them
+with that setting enabled, refreshes the expected rollup (including the joined
+P4 rollup), and records the Cube `/load` `external` response marker. A raw run
+requires `external=false`; a pre-aggregation run requires `external=true`.
+Missing, incompatible, or mismatched metadata produces `UNAVAILABLE` instead
+of labeled benchmark evidence.
+
+P5 remains explicitly an event-density proxy: Cube currently exposes daily
+`event_count` and `avg_speed`, not location-event `event_time`. The generator
+now emits deterministic UTC `event_time` values with millisecond precision for
+every location event, but that timestamp is not a public Cube member, so no
+claim is made that the current P5 query is `unit + timestamp`.
+
+## Nominal-L procedure and local limitation
+
+`tests/performance/run-nominal-l.ps1` accepts `-Dataset M|L`, checks disk before
+generation/loading, and then performs the two-mode comparison. The nominal L
+threshold is exactly 68,719,476,736 bytes (64 GiB) free on the result volume.
+The local preflight on 2026-08-23 found 16,105,664,512 bytes free, so it failed
+before creating, loading, or reporting any L dataset/result. This is an
+environment limitation, not an L benchmark result. Run the command below on a
+host with at least 64 GiB free on the selected output volume:
+
+```powershell
+$env:CUBE_TOKEN = '<short-lived Cube JWT>'
+$env:CUBEJS_DB_SCHEMA = 'benchmark_l'
+docker compose up -d --force-recreate cube-a cube-b cube-refresh-worker
+.\tests\performance\run-nominal-l.ps1 -Dataset L -Profile P5 -OutputDirectory D:\benchmark-results
+```

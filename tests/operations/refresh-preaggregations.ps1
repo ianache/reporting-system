@@ -1,5 +1,5 @@
 param(
-    [string]$TenantId = 'TENANT-A',
+    [string]$TenantIds = $env:REPORTING_TENANT_IDS,
     [int]$TimeoutSeconds = 180,
     [switch]$IncludeJoinedRollup
 )
@@ -20,32 +20,43 @@ function New-CubeToken([string]$Tenant) {
     "$unsigned.$(ConvertTo-B64Url ($mac.ComputeHash($utf8.GetBytes($unsigned))))"
 }
 
-$headers = @{ Authorization = (New-CubeToken $TenantId) }
-$endpoint = 'http://localhost:4000/cubejs-api/v1/pre-aggregations/jobs'
-$preAggregations = @('unit_daily_activity.daily_activity_rollup')
-if ($IncludeJoinedRollup) { $preAggregations += 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }
-$selector = @{
-    contexts = @(@{ securityContext = @{ tenant_id = $TenantId } })
-    timezones = @('UTC')
-    cubes = @('unit_daily_activity')
-    preAggregations = $preAggregations
+function Invoke-PreAggregationRefresh([string]$TenantId) {
+    $headers = @{ Authorization = (New-CubeToken $TenantId) }
+    $endpoint = 'http://localhost:4000/cubejs-api/v1/pre-aggregations/jobs'
+    $preAggregations = @('unit_daily_activity.daily_activity_rollup')
+    if ($IncludeJoinedRollup) { $preAggregations += 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }
+    $selector = @{
+        contexts = @(@{ securityContext = @{ tenant_id = $TenantId } })
+        timezones = @('UTC')
+        cubes = @('unit_daily_activity')
+        preAggregations = $preAggregations
+    }
+    $postBody = @{ action = 'post'; selector = $selector } | ConvertTo-Json -Depth 10
+    $tokens = @(Invoke-RestMethod -Method Post -Uri $endpoint -Headers $headers -ContentType 'application/json' -Body $postBody |
+        ForEach-Object { [string]$_ })
+    if ($tokens.Count -eq 0) { throw "Cube returned no pre-aggregation job tokens for $TenantId" }
+
+    $started = Get-Date
+    do {
+        Start-Sleep -Seconds 5
+        $getBody = @{ action = 'get'; resType = 'object'; tokens = $tokens } | ConvertTo-Json -Depth 10
+        $statuses = Invoke-RestMethod -Method Post -Uri $endpoint -Headers $headers -ContentType 'application/json' -Body $getBody
+        $values = @($statuses.PSObject.Properties | ForEach-Object { $_.Value })
+        $bad = @($values | Where-Object { $_.status -in @('failure', 'missing_partition', 'not_found', 'pre_agg_not_found') })
+        if ($bad.Count -gt 0) { throw "Pre-aggregation refresh failed for ${TenantId}: $($bad.status -join ', ')" }
+        $pending = @($values | Where-Object { $_.status -ne 'done' })
+        Write-Output "tenant=$TenantId statuses=$(@($values.status) -join ',')"
+    } while ($pending.Count -gt 0 -and ((Get-Date) - $started).TotalSeconds -lt $TimeoutSeconds)
+
+    if ($pending.Count -gt 0) { throw "Pre-aggregation refresh timed out for $TenantId" }
+    Write-Output "PASS: pre-aggregations refreshed for $TenantId."
 }
-$postBody = @{ action = 'post'; selector = $selector } | ConvertTo-Json -Depth 10
-$tokens = @(Invoke-RestMethod -Method Post -Uri $endpoint -Headers $headers -ContentType 'application/json' -Body $postBody |
-    ForEach-Object { [string]$_ })
-if ($tokens.Count -eq 0) { throw "Cube returned no pre-aggregation job tokens for $TenantId" }
 
-$started = Get-Date
-do {
-    Start-Sleep -Seconds 5
-    $getBody = @{ action = 'get'; resType = 'object'; tokens = $tokens } | ConvertTo-Json -Depth 10
-    $statuses = Invoke-RestMethod -Method Post -Uri $endpoint -Headers $headers -ContentType 'application/json' -Body $getBody
-    $values = @($statuses.PSObject.Properties | ForEach-Object { $_.Value })
-    $bad = @($values | Where-Object { $_.status -in @('failure', 'missing_partition', 'not_found', 'pre_agg_not_found') })
-    if ($bad.Count -gt 0) { throw "Pre-aggregation refresh failed for ${TenantId}: $($bad.status -join ', ')" }
-    $pending = @($values | Where-Object { $_.status -ne 'done' })
-    Write-Output "tenant=$TenantId statuses=$(@($values.status) -join ',')"
-} while ($pending.Count -gt 0 -and ((Get-Date) - $started).TotalSeconds -lt $TimeoutSeconds)
+if ([string]::IsNullOrWhiteSpace($TenantIds)) { $TenantIds = 'TENANT-A' }
+$configuredTenantIds = @($TenantIds -split ',' | ForEach-Object { $_.Trim() })
+if ($configuredTenantIds -contains '') { throw 'Tenant IDs must not be blank.' }
+if (@($configuredTenantIds | Select-Object -Unique).Count -ne $configuredTenantIds.Count) { throw 'Tenant IDs must not contain duplicates.' }
 
-if ($pending.Count -gt 0) { throw "Pre-aggregation refresh timed out for $TenantId" }
-Write-Output "PASS: pre-aggregations refreshed for $TenantId."
+foreach ($TenantId in $configuredTenantIds) {
+    Invoke-PreAggregationRefresh $TenantId
+}

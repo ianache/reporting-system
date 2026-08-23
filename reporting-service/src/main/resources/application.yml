@@ -1,4 +1,6 @@
 app:
+  reporting:
+    tenant-ids: ${REPORTING_TENANT_IDS:TENANT-A}
   cube:
     base-url: ${CUBE_BASE_URL:http://localhost:4000}
     api-secret: ${CUBE_API_SECRET:phase0-secret}

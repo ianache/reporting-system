@@ -5,6 +5,8 @@ import com.comsatel.cl2.reporting.cube.CubeSemanticProvider;
 import com.comsatel.cl2.reporting.cube.HttpCubeClient;
 import com.comsatel.cl2.reporting.semantic.SemanticProvider;
 import com.comsatel.cl2.reporting.hot.HotQueryClient;
+import com.comsatel.cl2.reporting.operations.ConfiguredTenantRegistry;
+import com.comsatel.cl2.reporting.operations.TenantRegistry;
 import com.comsatel.cl2.reporting.security.SecurityContextResolver;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -13,6 +15,11 @@ import io.micrometer.tracing.Tracer;
 
 @Configuration
 public class ReportingConfiguration {
+    @Bean
+    TenantRegistry tenantRegistry(@Value("${app.reporting.tenant-ids}") String tenantIds) {
+        return new ConfiguredTenantRegistry(tenantIds);
+    }
+
     @Bean
     SecurityContextResolver securityContextResolver() {
         return new SecurityContextResolver();

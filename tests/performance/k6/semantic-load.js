@@ -6,6 +6,7 @@ const token = __ENV.CUBE_TOKEN;
 const profile = __ENV.PROFILE || 'P1';
 const tenant = __ENV.TENANT_ID || 'TENANT-A';
 const renewQuery = __ENV.RENEW_QUERY !== 'false';
+const queryShape = profile === 'P5' ? 'event-density-proxy' : 'semantic-query';
 
 export const options = {
   vus: Number(__ENV.VUS || 1),
@@ -15,6 +16,12 @@ export const options = {
     http_req_duration: ['p(95)<10000'],
   },
 };
+
+export function setup() {
+  if (profile === 'P5') {
+    console.log('P5 measures the supported daily event-density proxy; Cube does not expose location-event event_time.');
+  }
+}
 
 const queries = {
   P1: {
@@ -55,7 +62,7 @@ export default function () {
   const query = encodeURIComponent(JSON.stringify(selectedQuery));
   const response = http.get(`${cubeUrl}/cubejs-api/v1/load?query=${query}`, {
     headers: { Authorization: token },
-    tags: { profile },
+    tags: { profile, query_shape: queryShape },
   });
   if (response.status !== 200) {
     const body = response.body || '';

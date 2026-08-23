@@ -7,7 +7,7 @@ import csv
 import json
 import random
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Iterable
 
@@ -27,6 +27,16 @@ SCALES = {
     "L": Scale(tenants=10, customers_per_tenant=20, units_per_customer=50, default_days=365, events_per_unit_day=8),
 }
 
+MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
+
+
+def event_time(activity_date: date, seed: int, row_index: int) -> str:
+    """Return a reproducible UTC event time without consulting the clock."""
+    milliseconds = (seed + row_index) % MILLISECONDS_PER_DAY
+    timestamp = datetime.combine(activity_date, time.min, tzinfo=timezone.utc)
+    timestamp += timedelta(milliseconds=milliseconds)
+    return timestamp.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
 
 def generate(seed: int, scale: str, output_dir: Path, days: int | None = None,
              start_date: date = date(2026, 1, 1)) -> dict:
@@ -40,6 +50,7 @@ def generate(seed: int, scale: str, output_dir: Path, days: int | None = None,
     trips = []
     alerts = []
     events = []
+    event_row_index = 0
     for tenant_id, distributor_id, customer_id, unit_id in units:
         for offset in range(days):
             activity_date = start_date + timedelta(days=offset)
@@ -71,12 +82,14 @@ def generate(seed: int, scale: str, output_dir: Path, days: int | None = None,
                 events.append({
                     "tenant_id": tenant_id, "customer_id": customer_id, "unit_id": unit_id,
                     "event_timestamp": f"{activity_date.isoformat()}T{event_number:02d}:00:00Z",
+                    "event_time": event_time(activity_date, seed, event_row_index),
                     "latitude": round(rng.uniform(-12.2, -11.8), 6),
                     "longitude": round(rng.uniform(-77.2, -76.8), 6),
                     "speed": round(rng.uniform(0.0, max_speed), 2),
                     "odometer": round(distance * (offset + 1), 2),
                     "engine_status": "ON" if event_number % 4 else "OFF",
                 })
+                event_row_index += 1
 
     _write(output_dir / "unit_daily_activity.csv", daily)
     _write(output_dir / "trip_summary.csv", trips)

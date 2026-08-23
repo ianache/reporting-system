@@ -1,4 +1,6 @@
+import csv
 import json
+import re
 from pathlib import Path
 
 from lakehouse.generator.generate import generate
@@ -32,3 +34,17 @@ def test_medium_scale_has_one_row_per_unit_day(tmp_path: Path):
     assert manifest["counts"]["units"] == 1000
     assert manifest["counts"]["unit_daily_activity"] == 2000
     assert manifest["counts"]["trip_summary"] == 2000
+
+
+def test_location_event_time_is_seeded_and_millisecond_precise(tmp_path: Path):
+    output = tmp_path / "timestamps"
+
+    generate(seed=20260822, scale="S", output_dir=output, days=1)
+
+    with (output / "silver_location_events.csv").open(newline="", encoding="utf-8") as handle:
+        events = list(csv.DictReader(handle))
+
+    assert events[0]["event_time"] == "2026-01-01T05:37:40.822Z"
+    assert events[1]["event_time"] == "2026-01-01T05:37:40.823Z"
+    assert all(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z", event["event_time"])
+               for event in events)

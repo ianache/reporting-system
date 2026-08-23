@@ -106,3 +106,49 @@ status: cache-preaggregation-baseline
   (`cube-a`/`cube-b`) behind Nginx on the stable `:4000` endpoint. Restarting
   only `cube-a` under 10 VUs for 15 s produced 5,107 requests, 0% errors and
   P95 50.78 ms; the proxy container healthcheck was healthy after startup.
+
+## Reproducible raw/pre-aggregation evidence
+
+`tests/performance/compare-raw-preaggregation.ps1` records one benchmark
+directory per requested comparison. Run the raw mode first, then the
+pre-aggregation mode against the same `-OutputDirectory`:
+
+```powershell
+$env:CUBE_TOKEN = '<short-lived Cube JWT>'
+$env:CUBEJS_DB_SCHEMA = 'benchmark_m'
+docker compose up -d --force-recreate cube-a cube-b cube-refresh-worker
+$result = '.\tests\performance\results\M-P5-<timestamp>'
+.\tests\performance\compare-raw-preaggregation.ps1 -QueryMode raw -Dataset M -Profile P5 -OutputDirectory $result
+.\tests\performance\compare-raw-preaggregation.ps1 -QueryMode preaggregation -Dataset M -Profile P5 -OutputDirectory $result
+```
+
+The directory keeps mode-specific `cold-build` and `warm-serving` evidence,
+including k6 stdout/stderr, Docker samples, resource summaries, refresh timing
+and `benchmark-metadata.json`. Once both warm-serving modes exist,
+`resource-delta.md` compares CPU, memory, network and refresh-duration deltas
+by container. A cold-build k6 result is retained even if it fails while a
+partition is first built; the separately timed tenant-scoped refresh establishes
+the warm-serving state.
+
+P5 remains explicitly an event-density proxy: Cube currently exposes daily
+`event_count` and `avg_speed`, not location-event `event_time`. The generator
+now emits deterministic UTC `event_time` values with millisecond precision for
+every location event, but that timestamp is not a public Cube member, so no
+claim is made that the current P5 query is `unit + timestamp`.
+
+## Nominal-L procedure and local limitation
+
+`tests/performance/run-nominal-l.ps1` accepts `-Dataset M|L`, checks disk before
+generation/loading, and then performs the two-mode comparison. The nominal L
+threshold is exactly 68,719,476,736 bytes (64 GiB) free on the result volume.
+The local preflight on 2026-08-23 found 15,896,465,408 bytes free, so it failed
+before creating, loading, or reporting any L dataset/result. This is an
+environment limitation, not an L benchmark result. Run the command below on a
+host with at least 64 GiB free on the selected output volume:
+
+```powershell
+$env:CUBE_TOKEN = '<short-lived Cube JWT>'
+$env:CUBEJS_DB_SCHEMA = 'benchmark_l'
+docker compose up -d --force-recreate cube-a cube-b cube-refresh-worker
+.\tests\performance\run-nominal-l.ps1 -Dataset L -Profile P5 -OutputDirectory D:\benchmark-results
+```

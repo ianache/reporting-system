@@ -68,13 +68,33 @@ class HotQueryClientTest {
     }
 
     @Test
+    void marksMissingTenantDataUnavailableAndUsesNullableLatestEventAggregate() throws Exception {
+        startServer(exchange -> {
+            var query = query(exchange);
+            if (query.contains("maxOrNull(event_time)")) {
+                respond(exchange, 200, "{\"data\":[{\"latest_event_at\":null}]}");
+            } else if (query.contains("max(event_time)")) {
+                respond(exchange, 500, "non-nullable aggregate used");
+            } else {
+                respond(exchange, 200, "{\"data\":[]}");
+            }
+        });
+
+        var result = client(Duration.ofSeconds(300)).averageSpeedByUnitResult(tenantContext());
+
+        assertThat(result.rows()).isEmpty();
+        assertThat(result.latestEventAt()).isNull();
+        assertThat(result.consistency()).isEqualTo(HotQueryResult.Consistency.UNAVAILABLE);
+    }
+
+    @Test
     void requestsUtcLatestEventRepresentationSoNonUtcClickHouseSessionsDoNotShiftFreshness() throws Exception {
         var latest = Instant.now().minusSeconds(30).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
         startServer(exchange -> {
             var query = query(exchange);
-            if (query.contains("formatDateTime(max(event_time), '%FT%T.%fZ', 'UTC') AS latest_event_at")) {
+            if (query.contains("formatDateTime(maxOrNull(event_time), '%FT%T.%fZ', 'UTC') AS latest_event_at")) {
                 respond(exchange, 200, "{\"data\":[{\"latest_event_at\":\"" + latest + "\"}]}");
-            } else if (query.contains("max(event_time)")) {
+            } else if (query.contains("maxOrNull(event_time)")) {
                 respond(exchange, 200, "{\"data\":[{\"latest_event_at\":\"" + CLICKHOUSE_LIMA_MILLIS.format(latest) + "\"}]}");
             } else {
                 respond(exchange, 200, rowsResponse());
@@ -90,7 +110,7 @@ class HotQueryClientTest {
     @Test
     void rejectsMalformedLatestEventAsTypedStorageFailure() throws Exception {
         startServer(exchange -> {
-            if (query(exchange).contains("max(event_time)")) {
+            if (query(exchange).contains("maxOrNull(event_time)")) {
                 respond(exchange, 200, "{\"data\":[{\"latest_event_at\":\"not-a-time\"}]}");
             } else {
                 respond(exchange, 200, rowsResponse());
@@ -154,7 +174,7 @@ class HotQueryClientTest {
     }
 
     private void respondForQuery(HttpExchange exchange, Instant latest, int status) throws IOException {
-        if (query(exchange).contains("max(event_time)")) {
+        if (query(exchange).contains("maxOrNull(event_time)")) {
             respond(exchange, status, "{\"data\":[{\"latest_event_at\":\"" + CLICKHOUSE_MILLIS.format(latest) + "\"}]}");
         } else {
             respond(exchange, status, rowsResponse());

@@ -2,7 +2,7 @@
 
 ## Runtime identity
 
-- Image: `cubejs/cube:latest`.
+- Compose laboratory image: `cubejs/cube:latest`; Kubernetes deployment template: the verified Cube 1.7.25 repository digest, with validation rejecting mutable tags.
 - Local image digest: `sha256:f1a2ccc2964c4ceeb3da3418cb743c2c5beabace594558018465cdc89ad59977`.
 - Runtime version observed in the foundation investigation: Cube/Cube Store
   1.7.25; Trino 483.
@@ -19,12 +19,13 @@
 | Scheduled refresh worker | `cube-refresh-worker` in Compose | PASS |
 | Joins/views | `vehicle_activity_view` joins daily activity/trips to `alert_daily_summary` at tenant/unit/day; executable capability script below | PARTIAL — modelled, live Cube/Trino verification not run in this task |
 | Access policies | `vehicle_activity_view.access_policy` applies a native `securityContext.tenant_id` row filter; executable conflicting-tenant query retains application `queryRewrite` defense | PARTIAL — configured, live request not run in this task |
-| Kubernetes deployment | no Kubernetes manifest or deployment test | GAP |
+| Kubernetes deployment | versioned template, projected models, metadata readiness, and static/offline validation | PARTIAL â€” live cluster rollout not run |
 | OpenTelemetry/native observability | Micrometer/Prometheus baseline only | PARTIAL |
 
 No commercial-only dependency was required for the demonstrated path. The
-multitenant refresh context is static in this PoC and must be replaced by a
-tenant registry before production use.
+multitenant refresh context is driven by the shared `REPORTING_TENANT_IDS`
+configuration registry; governance of that registry remains an operational
+production responsibility.
 
 ## Joined-model fixture and native-policy evidence
 
@@ -63,6 +64,6 @@ isolation verification using:
 powershell -File tests/foundation/verify-vehicle-activity-view.ps1
 ```
 
-The script prints `UNAVAILABLE` without a pass claim when Cube cannot be
-reached. A `PASS` line means both the daily aggregate shape and conflicting
+The script prints `UNAVAILABLE` and exits `2` when Cube cannot be reached or
+does not expose the view. A `PASS` line means both the daily aggregate shape and conflicting
 tenant request ran successfully; until then the capability remains `PARTIAL`.

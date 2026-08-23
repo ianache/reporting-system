@@ -158,7 +158,7 @@ feat: complete downstream query observability
 
 - [ ] **Step 1: Write failing HOT contract tests**
 
-Add tests for a successful JSON response with `max(event_time)`, a response older than the configured freshness window producing `STALE`, malformed/HTTP error responses mapping to `StorageUnavailableException`, and a tenant-filtered query containing the trusted tenant only.
+Add tests for a successful JSON response with nullable latest-event aggregation, an empty tenant partition producing `UNAVAILABLE`, a response older than the configured freshness window producing `STALE`, malformed/HTTP error responses mapping to `StorageUnavailableException`, and a tenant-filtered query containing the trusted tenant only.
 
 - [ ] **Step 2: Run the focused tests and verify RED**
 
@@ -168,7 +168,7 @@ Expected: FAIL because the result type and freshness fields are absent.
 
 - [ ] **Step 3: Implement the minimal HOT result contract**
 
-Extend the ClickHouse query with `max(event_time) AS latest_event_at`, parse it, calculate freshness using `app.hot.max-age-seconds` (default 300), and preserve the existing row mapping. Keep `HotQueryClient.averageSpeedByUnit` as a compatibility method delegating to the richer result method.
+Extend the ClickHouse query with `maxOrNull(event_time)` as the latest-event source, parse null as no data, calculate freshness using `app.hot.max-age-seconds` (default 300), and preserve the existing row mapping. Keep `HotQueryClient.averageSpeedByUnit` as a compatibility method delegating to the richer result method.
 
 - [ ] **Step 4: Add endpoint response metadata without changing historical semantics**
 
@@ -312,7 +312,7 @@ Expected: the new timestamp assertion and script parameter behavior fail before 
 
 - [ ] **Step 3: Implement deterministic timestamps and explicit benchmark modes**
 
-Generate timestamps from the existing seed and row index; do not use wall-clock time. Add `-QueryMode raw|preaggregation`, `-Dataset M|L`, and `-OutputDirectory` to the scripts. Capture cold-build and warm-serving runs separately.
+Generate timestamps from the existing seed and row index; do not use wall-clock time. Add `-QueryMode raw|preaggregation`, `-Dataset M|L`, and `-OutputDirectory` to the scripts. Capture post-refresh serving and warm-serving runs separately, record refresh duration, and defer cold-build resource/storage claims until that phase is instrumented.
 
 - [ ] **Step 4: Implement resource-delta reporting**
 

@@ -29,24 +29,24 @@ function Invoke-CubeQuery([hashtable]$Query, [string]$Tenant) {
 try {
     $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$CubeUrl/readyz"
     if ($health.StatusCode -lt 200 -or $health.StatusCode -ge 300) {
-        Write-Output "UNAVAILABLE: Cube readiness endpoint returned HTTP $($health.StatusCode)."
-        exit 0
+        [Console]::Error.WriteLine("UNAVAILABLE: Cube readiness endpoint returned HTTP $($health.StatusCode).")
+        exit 2
     }
 } catch {
-    Write-Output "UNAVAILABLE: Cube readiness endpoint could not be reached: $($_.Exception.Message)"
-    exit 0
+    [Console]::Error.WriteLine("UNAVAILABLE: Cube readiness endpoint could not be reached: $($_.Exception.Message)")
+    exit 2
 }
 
 try {
     $metadata = Invoke-RestMethod -Headers @{ Authorization = (New-Token 'TENANT-A') } `
         "$CubeUrl/cubejs-api/v1/meta"
 } catch {
-    Write-Output "UNAVAILABLE: Cube metadata could not be loaded: $($_.Exception.Message)"
-    exit 0
+    [Console]::Error.WriteLine("UNAVAILABLE: Cube metadata could not be loaded: $($_.Exception.Message)")
+    exit 2
 }
 if (@($metadata.cubes | Where-Object { $_.name -eq 'vehicle_activity_view' }).Count -ne 1) {
-    Write-Output 'UNAVAILABLE: reachable Cube instance does not expose vehicle_activity_view; deploy the current model before verification.'
-    exit 0
+    [Console]::Error.WriteLine('UNAVAILABLE: reachable Cube instance does not expose vehicle_activity_view; deploy the current model before verification.')
+    exit 2
 }
 
 $members = @(

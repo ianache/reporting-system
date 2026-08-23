@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
         - name: reporting-service
-          image: registry.example.com/cl2/reporting-service:REPLACE_WITH_VERSION
+          image: registry.example.com/cl2/reporting-service:0.1.0
           ports: [{ containerPort: 8080 }]
           envFrom:
             - configMapRef: { name: reporting-config }

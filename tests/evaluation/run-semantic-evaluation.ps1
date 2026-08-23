@@ -65,9 +65,26 @@ $headers = @{ Authorization = "Bearer $token" }
 $failed = $false
 
 foreach ($case in @($fixture.cases)) {
+    $response = $null
     try {
         $body = $case.query | ConvertTo-Json -Depth 10 -Compress
         $response = Invoke-RestMethod -Method Post -Uri $uri -Headers $headers -ContentType 'application/json' -Body $body
+    } catch {
+        $errorCode = Get-ErrorCode $_
+        if ($null -ne $case.expectedError -and $errorCode -eq $case.expectedError) {
+            Write-Output "PASS: $($case.name)"
+            continue
+        }
+        if ($null -eq $_.Exception.Response) {
+            [Console]::Error.WriteLine("UNAVAILABLE: $($case.name): semantic endpoint '$baseUrl' could not be reached. $($_.Exception.Message)")
+            exit 2
+        }
+        [Console]::Error.WriteLine("FAIL: $($case.name): semantic endpoint returned an unexpected error. $($_.Exception.Message)")
+        $failed = $true
+        continue
+    }
+
+    try {
         if ($null -ne $case.expectedError) { throw "Expected error '$($case.expectedError)' but received a successful response." }
         $actualMembers = @($response.columns)
         $missingMembers = @($case.expectedMembers | Where-Object { $_ -notin $actualMembers })
@@ -79,15 +96,6 @@ foreach ($case in @($fixture.cases)) {
         }
         Write-Output "PASS: $($case.name)"
     } catch {
-        $errorCode = Get-ErrorCode $_
-        if ($null -ne $case.expectedError -and $errorCode -eq $case.expectedError) {
-            Write-Output "PASS: $($case.name)"
-            continue
-        }
-        if ($null -eq $_.Exception.Response) {
-            [Console]::Error.WriteLine("UNAVAILABLE: $($case.name): semantic endpoint '$baseUrl' could not be reached. $($_.Exception.Message)")
-            exit 2
-        }
         [Console]::Error.WriteLine("FAIL: $($case.name): $($_.Exception.Message)")
         $failed = $true
     }

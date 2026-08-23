@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
         - name: cube-refresh-worker
-          image: cubejs/cube:latest
+          image: cubejs/cube@sha256:f1a2ccc2964c4ceeb3da3418cb743c2c5beabace594558018465cdc89ad59977
           envFrom:
             - configMapRef: { name: reporting-config }
           env:
@@ -27,6 +27,8 @@ spec:
               value: "true"
             - name: CUBEJS_API_SECRET
               valueFrom: { secretKeyRef: { name: reporting-secrets, key: CUBE_API_SECRET } }
+            - name: CUBE_TENANT_IDS
+              valueFrom: { configMapKeyRef: { name: reporting-config, key: REPORTING_TENANT_IDS } }
           volumeMounts:
             - name: cube-schema
               mountPath: /cube/conf
@@ -36,4 +38,12 @@ spec:
           livenessProbe: { exec: { command: [sh, -ec, "test -r /proc/1/cmdline && tr '\\000' ' ' < /proc/1/cmdline | grep -Eq '(node|cube)' "] }, initialDelaySeconds: 30 }
       volumes:
         - name: cube-schema
-          configMap: { name: cube-schema }
+          configMap:
+            name: cube-schema
+            items:
+              - { key: cube.js, path: cube.js }
+              - { key: readiness.js, path: readiness.js }
+              - { key: unit_daily_activity.yml, path: model/cubes/unit_daily_activity.yml }
+              - { key: trip_summary.yml, path: model/cubes/trip_summary.yml }
+              - { key: alert_summary.yml, path: model/cubes/alert_summary.yml }
+              - { key: vehicle_activity_view.yml, path: model/cubes/vehicle_activity_view.yml }

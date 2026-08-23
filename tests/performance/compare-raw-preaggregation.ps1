@@ -52,7 +52,7 @@ function Write-ResourceDeltaSummary([string]$ResultDirectory, [object]$Identity)
             '',
             "Comparison ID: ``$($Identity.comparison_id)``.",
             '',
-            'Awaiting compatible raw/warm and preaggregation/cold-build/warm summaries in this result directory.'
+            'Awaiting compatible raw/warm and preaggregation/post-refresh-serving/warm summaries in this result directory.'
         )
         return
     }
@@ -145,7 +145,7 @@ else {
     $stopwatch.Stop()
     $refreshDuration = [long]$stopwatch.ElapsedMilliseconds
 
-    foreach ($runLabel in @('cold-build', 'warm-serving')) {
+    foreach ($runLabel in @('post-refresh-serving', 'warm-serving')) {
         $runDirectory = Join-Path $modeDirectory $runLabel
         New-Item -ItemType Directory -Force -Path $runDirectory | Out-Null
         & $measurementScript -Dataset $Dataset -Profile $Profile -Vus $Vus -Duration $Duration -TenantId $TenantId `

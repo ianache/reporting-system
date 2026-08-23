@@ -57,6 +57,8 @@ services:
       - "9090:9090"
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   pushgateway:
     image: prom/pushgateway:latest
@@ -102,7 +104,8 @@ services:
       CUBEJS_DB_PRESTO_CATALOG: iceberg
       CUBEJS_DB_SCHEMA: ${CUBEJS_DB_SCHEMA:-poc}
       CUBEJS_DB_USER: cube
-      CUBEJS_API_SECRET: phase0-secret
+      CUBEJS_API_SECRET: ${CUBE_API_SECRET:-phase0-secret}
+      CUBE_TENANT_IDS: ${REPORTING_TENANT_IDS:-TENANT-A}
       CUBEJS_DEFAULT_API_SCOPES: meta,data,graphql,jobs
       CUBEJS_CUBESTORE_HOST: cubestore
       CUBEJS_EXTERNAL_DEFAULT: "true"
@@ -128,7 +131,8 @@ services:
       CUBEJS_DB_PRESTO_CATALOG: iceberg
       CUBEJS_DB_SCHEMA: ${CUBEJS_DB_SCHEMA:-poc}
       CUBEJS_DB_USER: cube
-      CUBEJS_API_SECRET: phase0-secret
+      CUBEJS_API_SECRET: ${CUBE_API_SECRET:-phase0-secret}
+      CUBE_TENANT_IDS: ${REPORTING_TENANT_IDS:-TENANT-A}
       CUBEJS_DEFAULT_API_SCOPES: meta,data,graphql,jobs
       CUBEJS_CUBESTORE_HOST: cubestore
       CUBEJS_EXTERNAL_DEFAULT: "true"
@@ -169,7 +173,8 @@ services:
       CUBEJS_DB_PRESTO_CATALOG: iceberg
       CUBEJS_DB_SCHEMA: ${CUBEJS_DB_SCHEMA:-poc}
       CUBEJS_DB_USER: cube
-      CUBEJS_API_SECRET: phase0-secret
+      CUBEJS_API_SECRET: ${CUBE_API_SECRET:-phase0-secret}
+      CUBE_TENANT_IDS: ${REPORTING_TENANT_IDS:-TENANT-A}
       CUBEJS_DEFAULT_API_SCOPES: meta,data,graphql,jobs
       CUBEJS_CUBESTORE_HOST: cubestore
       CUBEJS_EXTERNAL_DEFAULT: "true"

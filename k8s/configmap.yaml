@@ -26,7 +26,6 @@ data:
   CUBEJS_CUBESTORE_HOST: cubestore
   CUBEJS_DEFAULT_API_SCOPES: meta,data,graphql,jobs
   CUBEJS_EXTERNAL_DEFAULT: "true"
-  CUBE_TENANT_IDS: "TENANT-A"
 ---
 # These dependencies are operated outside this template. Point the ExternalName
 # targets at the platform services (or replace with their platform manifests).

@@ -8,7 +8,7 @@ param(
     [string]$Dataset = 'M',
     [ValidateSet('raw', 'preaggregation')]
     [string]$QueryMode = 'raw',
-    [ValidateSet('cold-build', 'warm-serving')]
+    [ValidateSet('post-refresh-serving', 'warm-serving')]
     [string]$RunLabel = 'warm-serving',
     [Parameter(Mandatory)]
     [string]$ComparisonId,

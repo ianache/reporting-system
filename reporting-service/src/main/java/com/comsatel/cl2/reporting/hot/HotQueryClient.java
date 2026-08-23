@@ -60,7 +60,7 @@ public final class HotQueryClient {
         var rowsSql = "SELECT tenant_id, unit_id, avg(speed) AS avg_speed " +
                 "FROM hot.recent_location_events WHERE tenant_id = '" + tenant + "' " +
                 "GROUP BY tenant_id, unit_id FORMAT JSON";
-        var latestEventSql = "SELECT formatDateTime(max(event_time), '%FT%T.%fZ', 'UTC') AS latest_event_at " +
+        var latestEventSql = "SELECT formatDateTime(maxOrNull(event_time), '%FT%T.%fZ', 'UTC') AS latest_event_at " +
                 "FROM hot.recent_location_events WHERE tenant_id = '" + tenant + "' FORMAT JSON";
         try {
             var rows = parseRows(query(rowsSql));

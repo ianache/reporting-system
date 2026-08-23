@@ -21,7 +21,9 @@ expected error code. It does not print the authorization value.
 At this evidence audit, no supplied token and reachable reporting service were
 available for a live run. The runner exits `2` and reports `UNAVAILABLE` when
 the token is absent or the endpoint cannot be reached; it cannot report PASS
-for an unavailable live evaluation. Therefore AI readiness remains a
+for an unavailable live evaluation. A reachable response that violates a
+semantic fixture assertion reports `FAIL` and exits `1`, while expected API
+error contracts remain explicit PASS cases. Therefore AI readiness remains a
 PoC-level, fixture-backed capability and is not production-readiness evidence.
 
 ## Re-run

@@ -168,9 +168,9 @@ function Assert-ComparisonSummaries([object]$Expected, [object[]]$Summaries) {
         Assert-ModeMetadata -Expected $expectedMode -Actual $summary
     }
     $rawWarm = @($Summaries | Where-Object { $_.query_mode -eq 'raw' -and $_.run_label -eq 'warm-serving' })
-    $preCold = @($Summaries | Where-Object { $_.query_mode -eq 'preaggregation' -and $_.run_label -eq 'cold-build' })
+    $prePostRefresh = @($Summaries | Where-Object { $_.query_mode -eq 'preaggregation' -and $_.run_label -eq 'post-refresh-serving' })
     $preWarm = @($Summaries | Where-Object { $_.query_mode -eq 'preaggregation' -and $_.run_label -eq 'warm-serving' })
-    if ($rawWarm.Count -ne 1 -or $preCold.Count -ne 1 -or $preWarm.Count -ne 1) {
-        throw 'UNAVAILABLE: comparison requires exactly raw/warm, preaggregation/cold-build, and preaggregation/warm summaries.'
+    if ($rawWarm.Count -ne 1 -or $prePostRefresh.Count -ne 1 -or $preWarm.Count -ne 1) {
+        throw 'UNAVAILABLE: comparison requires exactly raw/warm, preaggregation/post-refresh-serving, and preaggregation/warm summaries.'
     }
 }

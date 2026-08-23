@@ -27,6 +27,7 @@ export const options = {
   vus: Number(__ENV.VUS || 1),
   duration: __ENV.DURATION || '10s',
   thresholds: {
+    checks: ['rate==1'],
     http_req_failed: ['rate<0.01'],
     http_req_duration: ['p(95)<10000'],
     mode_metadata_verified: ['count>0'],
@@ -70,6 +71,14 @@ function getObservedPreAggregations(payload, result) {
     name,
     targetTable: details && typeof details === 'object' ? details.targetTableName || details.targetTable : '',
   }));
+}
+
+function hasExpectedMembers(response, semanticQuery) {
+  const measured = getMeasuredResult(response);
+  if (!measured || !measured.result || !Array.isArray(measured.result.data) || measured.result.data.length === 0) return false;
+  const expectedMembers = [...semanticQuery.measures, ...semanticQuery.dimensions];
+  return measured.result.data.every((row) => row && expectedMembers.every((member) =>
+    Object.prototype.hasOwnProperty.call(row, member)));
 }
 
 function recordModeMetadata(response) {
@@ -202,6 +211,6 @@ export default function () {
   }
   check(response, {
     'Cube returns HTTP 200': (r) => r.status === 200,
-    'Cube returns data': (r) => r.status === 200 && Array.isArray(r.json('data')),
+    'Cube returns valid semantic rows': (r) => r.status === 200 && hasExpectedMembers(r, selectedQuery),
   });
 }

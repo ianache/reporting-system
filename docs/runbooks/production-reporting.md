@@ -8,8 +8,9 @@
 ## Apply and verify
 
 Create a real `reporting-secrets` Secret from the example without committing it,
-replace `REPLACE_WITH_VERSION` and the `*.platform.svc.cluster.local` targets,
-then apply in order:
+replace every secret placeholder and the `*.platform.svc.cluster.local` targets,
+and promote the explicitly versioned template images to organization-approved
+immutable digests before applying in order:
 
 ```powershell
 Copy-Item k8s/secret.example.yaml k8s/secret.yaml
@@ -24,18 +25,23 @@ kubectl -n cl2-reporting port-forward svc/cube 4000:4000
 
 From a second terminal, check `http://localhost:4000/healthz`; check the API at
 `/actuator/health`; and check Prometheus at `http://localhost:9090/-/ready` via
-`kubectl port-forward svc/prometheus 9090:9090`. Readiness keeps unready pods
-out of Services; liveness restarts pods that stop serving their health endpoint.
+`kubectl port-forward svc/prometheus 9090:9090`. Grafana and its CL2 dashboard
+are provisioned in the same package and are available through
+`kubectl port-forward svc/grafana 3000:3000`. Cube readiness authenticates to
+`/cubejs-api/v1/meta` and requires every projected cube/view, so a TCP listener
+without the deployed models remains unready. Liveness still detects a stopped
+listener.
 
 ## Tenant refresh and replica maintenance
 
-Set `REPORTING_TENANT_IDS` and `CUBE_TENANT_IDS` to the approved comma-separated
-tenant registry in `reporting-config`, apply it, then restart only the refresh
-worker:
+Set the single `REPORTING_TENANT_IDS` value to the approved comma-separated
+tenant registry in `reporting-config`. Both Cube deployments source
+`CUBE_TENANT_IDS` from that same key. Apply it, then restart the Cube API and
+refresh worker so both consumers read the new registry:
 
 ```powershell
-kubectl -n cl2-reporting rollout restart deploy/cube-refresh-worker
-kubectl -n cl2-reporting rollout status deploy/cube-refresh-worker
+kubectl -n cl2-reporting rollout restart deploy/cube deploy/cube-refresh-worker
+kubectl -n cl2-reporting rollout status deploy/cube deploy/cube-refresh-worker
 kubectl -n cl2-reporting logs deploy/cube-refresh-worker --since=15m
 ```
 
@@ -47,8 +53,14 @@ approved operator workstation and confirm its `done` output and the
 ```powershell
 $env:REPORTING_TENANT_IDS = 'TENANT-A,TENANT-B'
 $env:CUBE_BASE_URL = 'http://localhost:4000'
+$env:CUBE_API_SECRET = '<load the deployed Cube secret from the approved secret manager>'
 pwsh -File tests/operations/refresh-preaggregations.ps1
 ```
+
+The refresh script has no signing-secret default. It attempts every configured
+tenant, reports each result, and exits nonzero after the loop if any tenant
+failed. The `phase0-secret` fallback in `compose.yaml` is local-development-only;
+the Kubernetes validator rejects local defaults and mutable image references.
 
 To restart one Cube replica without dropping the proxy endpoint, delete one pod
 and wait for its replacement to become ready:
@@ -61,14 +73,15 @@ kubectl -n cl2-reporting wait --for=condition=Ready pod -l app=cube --timeout=18
 
 ## Release, configuration, and pause/resume commands
 
-Use immutable image tags. Patch an image, wait for its rollout, and preserve
+Use immutable image digests (the checked-in explicit tags only make the template
+reproducible). Patch an image, wait for its rollout, and preserve
 the prior ReplicaSet before moving to the next component. Configuration changes
 require applying the ConfigMap and restarting consumers because environment
 variables are read at pod start.
 
 ```powershell
-kubectl -n cl2-reporting set image deployment/reporting-service reporting-service=registry.example.com/cl2/reporting-service:<tag>
-kubectl -n cl2-reporting set image deployment/cube cube=cubejs/cube:<tag>
+kubectl -n cl2-reporting set image deployment/reporting-service reporting-service=registry.example.com/cl2/reporting-service@sha256:<digest>
+kubectl -n cl2-reporting set image deployment/cube cube=cubejs/cube@sha256:<digest>
 kubectl -n cl2-reporting rollout status deployment/reporting-service
 kubectl -n cl2-reporting rollout status deployment/cube
 kubectl apply -f k8s/configmap.yaml
@@ -111,7 +124,7 @@ only for the owning namespace/team after collecting the evidence below.
 kubectl -n cl2-reporting port-forward svc/reporting-service 8080:8080
 Invoke-RestMethod http://localhost:8080/actuator/health
 kubectl -n cl2-reporting run dns-check --rm -it --restart=Never --image=busybox:1.36 -- nslookup trino
-kubectl -n cl2-reporting run trino-query --rm -it --restart=Never --image=trinodb/trino:latest -- trino --server http://trino:8080 --execute 'SELECT 1'
+kubectl -n cl2-reporting run trino-query --rm -it --restart=Never --image=trinodb/trino:483 -- trino --server http://trino:8080 --execute 'SELECT 1'
 
 # Cube: inspect and restart one replica; the Nginx health endpoint stays available.
 kubectl -n cl2-reporting logs deployment/cube --tail=200

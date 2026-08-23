@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
         - name: cube
-          image: cubejs/cube:latest
+          image: cubejs/cube@sha256:f1a2ccc2964c4ceeb3da3418cb743c2c5beabace594558018465cdc89ad59977
           ports: [{ containerPort: 4000 }]
           envFrom:
             - configMapRef: { name: reporting-config }
@@ -26,14 +26,28 @@ spec:
               valueFrom: { secretKeyRef: { name: reporting-secrets, key: CUBE_API_SECRET } }
             - name: CUBEJS_SCHEDULED_REFRESH_DEFAULT
               value: "false"
+            - name: CUBE_TENANT_IDS
+              valueFrom: { configMapKeyRef: { name: reporting-config, key: REPORTING_TENANT_IDS } }
           volumeMounts:
             - name: cube-schema
               mountPath: /cube/conf
-          readinessProbe: { tcpSocket: { port: 4000 }, initialDelaySeconds: 15 }
+          readinessProbe:
+            exec: { command: [node, /cube/conf/readiness.js] }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe: { tcpSocket: { port: 4000 }, initialDelaySeconds: 30 }
       volumes:
         - name: cube-schema
-          configMap: { name: cube-schema }
+          configMap:
+            name: cube-schema
+            items:
+              - { key: cube.js, path: cube.js }
+              - { key: readiness.js, path: readiness.js }
+              - { key: unit_daily_activity.yml, path: model/cubes/unit_daily_activity.yml }
+              - { key: trip_summary.yml, path: model/cubes/trip_summary.yml }
+              - { key: alert_summary.yml, path: model/cubes/alert_summary.yml }
+              - { key: vehicle_activity_view.yml, path: model/cubes/vehicle_activity_view.yml }
 ---
 apiVersion: v1
 kind: Service
@@ -51,17 +65,185 @@ metadata:
   namespace: cl2-reporting
 data:
   cube.js: |
-    const configuredTenantIds = () => [...new Set((process.env.CUBE_TENANT_IDS || 'TENANT-A').split(',').map((id) => id.trim()).filter(Boolean))];
+    const configuredTenantIds = () => [...new Set(
+      (process.env.CUBE_TENANT_IDS || 'TENANT-A')
+        .split(',')
+        .map((tenantId) => tenantId.trim())
+        .filter(Boolean),
+    )];
+
     module.exports = {
-      scheduledRefreshContexts: () => configuredTenantIds().map((tenantId) => ({ securityContext: { tenant_id: tenantId } })),
+      scheduledRefreshContexts: () => configuredTenantIds()
+        .map((tenantId) => ({ securityContext: { tenant_id: tenantId } })),
+
+      // Keep Cube cache/application isolation aligned with the trusted tenant claim.
       contextToAppId: ({ securityContext }) => {
-        if (!securityContext || !securityContext.tenant_id) throw new Error('tenant_id is required in the Cube security context');
+        if (!securityContext || !securityContext.tenant_id) {
+          throw new Error('tenant_id is required in the Cube security context');
+        }
         return `CL2_REPORTING_${securityContext.tenant_id}`;
       },
+
+      // Enforce tenant scope even when a caller sends a conflicting query filter.
       queryRewrite: (query, { securityContext }) => {
-        if (!securityContext || !securityContext.tenant_id) throw new Error('tenant_id is required in the Cube security context');
+        if (!securityContext || !securityContext.tenant_id) {
+          throw new Error('tenant_id is required in the Cube security context');
+        }
         query.filters = query.filters || [];
-        query.filters.push({ member: 'unit_daily_activity.tenant_id', operator: 'equals', values: [securityContext.tenant_id] });
+        query.filters.push({
+          member: 'unit_daily_activity.tenant_id',
+          operator: 'equals',
+          values: [securityContext.tenant_id],
+        });
         return query;
       },
     };
+  readiness.js: |
+    const crypto = require('crypto');
+    const http = require('http');
+
+    const base64url = (value) => Buffer.from(value).toString('base64')
+      .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    const secret = process.env.CUBEJS_API_SECRET;
+    if (!secret) throw new Error('CUBEJS_API_SECRET is required for metadata readiness');
+    const now = Math.floor(Date.now() / 1000);
+    const unsigned = `${base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${base64url(JSON.stringify({ iat: now, exp: now + 60, tenant_id: 'READINESS' }))}`;
+    const signature = crypto.createHmac('sha256', secret).update(unsigned).digest('base64')
+      .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    const token = `${unsigned}.${signature}`;
+    const requiredModels = ['unit_daily_activity', 'trip_summary', 'alert_summary', 'alert_daily_summary', 'vehicle_activity_view'];
+
+    const request = (path, headers = {}) => new Promise((resolve, reject) => {
+      const call = http.get({ host: '127.0.0.1', port: 4000, path, headers, timeout: 4000 }, (response) => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk) => { body += chunk; });
+        response.on('end', () => response.statusCode >= 200 && response.statusCode < 300
+          ? resolve(body)
+          : reject(new Error(`${path} returned HTTP ${response.statusCode}`)));
+      });
+      call.on('timeout', () => call.destroy(new Error(`${path} timed out`)));
+      call.on('error', reject);
+    });
+
+    (async () => {
+      await request('/readyz');
+      const metadata = JSON.parse(await request('/cubejs-api/v1/meta', { Authorization: token }));
+      const exposed = new Set((metadata.cubes || []).map((cube) => cube.name));
+      const missing = requiredModels.filter((model) => !exposed.has(model));
+      if (missing.length) throw new Error(`Cube metadata missing models: ${missing.join(', ')}`);
+    })().catch((error) => {
+      console.error(error.message);
+      process.exit(1);
+    });
+  unit_daily_activity.yml: |
+    cubes:
+      - name: unit_daily_activity
+        sql_table: unit_daily_activity
+        joins:
+          - name: trip_summary
+            relationship: many_to_one
+            sql: "{CUBE}.tenant_id = {trip_summary.tenant_id} AND {CUBE}.unit_id = {trip_summary.unit_id} AND {CUBE}.activity_date = {trip_summary.activity_date}"
+          - name: alert_daily_summary
+            relationship: many_to_one
+            sql: "{CUBE}.tenant_id = {alert_daily_summary.tenant_id} AND {CUBE}.unit_id = {alert_daily_summary.unit_id} AND {CUBE}.activity_date = {alert_daily_summary.activity_date}"
+          - name: alert_summary
+            relationship: one_to_many
+            sql: "{CUBE}.tenant_id = {alert_summary.tenant_id} AND {CUBE}.unit_id = {alert_summary.unit_id} AND {CUBE}.activity_date = {alert_summary.activity_date}"
+        measures:
+          - { name: total_distance, type: sum, sql: distance_km }
+          - { name: max_speed, type: max, sql: max_speed }
+          - { name: avg_speed, type: avg, sql: avg_speed }
+          - { name: idle_seconds, type: sum, sql: idle_seconds }
+          - { name: event_count, type: sum, sql: event_count }
+        {% if env_var('PRE_AGGREGATIONS_ENABLED', True) %}
+        pre_aggregations:
+          - name: daily_activity_rollup
+            measures: [total_distance, max_speed, avg_speed, idle_seconds, event_count]
+            dimensions: [tenant_id, customer_id, unit_id, activity_date]
+            time_dimension: activity_date
+            granularity: day
+          - name: daily_activity_with_trip_alert_rollup
+            measures: [total_distance, max_speed, avg_speed, idle_seconds, trip_summary.trip_count, alert_daily_summary.alert_count]
+            dimensions: [tenant_id, customer_id, unit_id, activity_date]
+            time_dimension: activity_date
+            granularity: day
+        {% endif %}
+        dimensions:
+          - name: activity_key
+            sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+            type: string
+            primary_key: true
+            public: false
+          - { name: tenant_id, sql: tenant_id, type: string }
+          - { name: customer_id, sql: customer_id, type: string }
+          - { name: unit_id, sql: unit_id, type: string }
+          - { name: activity_date, sql: activity_date, type: time }
+  trip_summary.yml: |
+    cubes:
+      - name: trip_summary
+        sql_table: trip_summary
+        measures:
+          - { name: trip_count, type: sum, sql: trip_count }
+        dimensions:
+          - name: trip_key
+            sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+            type: string
+            primary_key: true
+            public: false
+          - { name: tenant_id, sql: tenant_id, type: string }
+          - { name: customer_id, sql: customer_id, type: string }
+          - { name: unit_id, sql: unit_id, type: string }
+          - { name: activity_date, sql: activity_date, type: time }
+  alert_summary.yml: |
+    cubes:
+      - name: alert_summary
+        sql_table: alert_summary
+        measures:
+          - { name: alert_count, type: sum, sql: alert_count }
+        dimensions:
+          - name: alert_key
+            sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR), '-', {CUBE}.alert_type)"
+            type: string
+            primary_key: true
+            public: false
+          - { name: tenant_id, sql: tenant_id, type: string }
+          - { name: customer_id, sql: customer_id, type: string }
+          - { name: unit_id, sql: unit_id, type: string }
+          - { name: activity_date, sql: activity_date, type: time }
+          - { name: alert_type, sql: alert_type, type: string }
+      - name: alert_daily_summary
+        sql: >
+          SELECT tenant_id, customer_id, unit_id, activity_date, SUM(alert_count) AS alert_count
+          FROM alert_summary
+          GROUP BY tenant_id, customer_id, unit_id, activity_date
+        measures:
+          - { name: alert_count, type: sum, sql: alert_count }
+        dimensions:
+          - name: alert_daily_key
+            sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+            type: string
+            primary_key: true
+            public: false
+          - { name: tenant_id, sql: tenant_id, type: string }
+          - { name: customer_id, sql: customer_id, type: string }
+          - { name: unit_id, sql: unit_id, type: string }
+          - { name: activity_date, sql: activity_date, type: time }
+  vehicle_activity_view.yml: |
+    views:
+      - name: vehicle_activity_view
+        description: Daily vehicle activity joined to its trip and alert summaries at tenant, unit, and day grain.
+        cubes:
+          - join_path: unit_daily_activity
+            includes: [tenant_id, distributor_id, customer_id, unit_id, activity_date, total_distance, max_speed, avg_speed, idle_seconds, event_count]
+          - join_path: unit_daily_activity.trip_summary
+            includes: [trip_count]
+          - join_path: unit_daily_activity.alert_daily_summary
+            includes: [alert_count]
+        access_policy:
+          - group: "*"
+            row_level:
+              filters:
+                - member: tenant_id
+                  operator: equals
+                  values: ["{ securityContext.tenant_id }"]

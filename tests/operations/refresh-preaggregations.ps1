@@ -3,12 +3,14 @@ param(
     [int]$TimeoutSeconds = 180,
     [switch]$IncludeJoinedRollup,
     [string]$PushgatewayUrl = $env:REFRESH_METRICS_PUSHGATEWAY_URL,
-    [string]$CubeBaseUrl = $env:CUBE_BASE_URL
+    [string]$CubeBaseUrl = $env:CUBE_BASE_URL,
+    [string]$ApiSecret = $env:CUBE_API_SECRET
 )
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($PushgatewayUrl)) { $PushgatewayUrl = 'http://localhost:9091' }
 if ([string]::IsNullOrWhiteSpace($CubeBaseUrl)) { $CubeBaseUrl = 'http://localhost:4000' }
+if ([string]::IsNullOrWhiteSpace($ApiSecret)) { throw 'CUBE_API_SECRET is required; load it from the approved secret source before refreshing.' }
 
 function ConvertTo-B64Url([byte[]]$Bytes) {
     [Convert]::ToBase64String($Bytes).TrimEnd('=') -replace '\+', '-' -replace '/', '_'
@@ -20,7 +22,7 @@ function New-CubeToken([string]$Tenant) {
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     $payload = ConvertTo-B64Url ($utf8.GetBytes(('{' + '"iat":' + $now + ',"exp":' + ($now + 3600) + ',"tenant_id":"' + $Tenant + '"}')))
     $unsigned = "$header.$payload"
-    $mac = [Security.Cryptography.HMACSHA256]::new($utf8.GetBytes('phase0-secret'))
+    $mac = [Security.Cryptography.HMACSHA256]::new($utf8.GetBytes($ApiSecret))
     "$unsigned.$(ConvertTo-B64Url ($mac.ComputeHash($utf8.GetBytes($unsigned))))"
 }
 
@@ -75,11 +77,21 @@ $configuredTenantIds = @($TenantIds -split ',' | ForEach-Object { $_.Trim() })
 if ($configuredTenantIds -contains '') { throw 'Tenant IDs must not be blank.' }
 $configuredTenantIds = @($configuredTenantIds | Select-Object -Unique)
 
+$failures = @()
 foreach ($TenantId in $configuredTenantIds) {
     try {
         Invoke-PreAggregationRefresh $TenantId
     } catch {
         try { Publish-PreAggregationRefreshMetric $TenantId $false } catch { Write-Warning "Could not publish refresh metric: $($_.Exception.Message)" }
-        throw
+        $message = $_.Exception.Message
+        $failures += [pscustomobject]@{ tenant_id = $TenantId; error = $message }
+        [Console]::Error.WriteLine("FAIL: pre-aggregation refresh for ${TenantId}: $message")
     }
+}
+if ($failures.Count -gt 0) {
+    foreach ($failure in $failures) {
+        [Console]::Error.WriteLine("tenant=$($failure.tenant_id) result=FAIL error=$($failure.error)")
+    }
+    [Console]::Error.WriteLine("$($failures.Count) tenant refresh failure(s) out of $($configuredTenantIds.Count); every configured tenant was attempted.")
+    exit 1
 }

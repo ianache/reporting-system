@@ -6,10 +6,10 @@
   `dataset`, `tenant_id`, `query_hash` and `status` labels.
 - `/actuator/health` returned `UP` and `/actuator/prometheus` exposed JVM
   metrics in a running-service verification.
-- Prometheus and Grafana provisioning is present under `observability/`. The
-  reporting-service scrape target defaults to `host.docker.internal:8090` and
-  can be configured with `REPORTING_SERVICE_HOST` and
-  `REPORTING_SERVICE_PORT`.
+- Prometheus and Grafana provisioning is present under `observability/` and is
+  projected by the Kubernetes observability package. Compose Prometheus uses
+  the concrete supported host-gateway target `host.docker.internal:8090`;
+  Prometheus configuration does not attempt unsupported shell interpolation.
 - Micrometer Tracing with the OpenTelemetry bridge and OTLP exporter is now
   configured, and Tempo is provisioned on ports 4317/4318. The remaining
   verification was attempted with a real Keycloak-authenticated semantic
@@ -34,7 +34,8 @@
   state and never fabricates a correlation ID.
 - The refresh dashboard panel is backed by
   `reporting_preaggregation_refresh_last_success`, emitted only after the
-  refresh workflow reaches `done` or exits with a refresh failure. The metric
+  refresh workflow reaches `done` or records a refresh failure. All configured
+  tenants are attempted before the script returns a nonzero aggregate status. The metric
   is pushed to the local Pushgateway at `http://localhost:9091` by default;
   `REFRESH_METRICS_PUSHGATEWAY_URL` overrides that endpoint. Prometheus
   scrapes it as `refresh-metrics`. Cube availability remains a separate

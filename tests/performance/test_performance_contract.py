@@ -94,13 +94,13 @@ def test_mode_metadata_requires_matching_identity_and_external_signal():
     assert "UNAVAILABLE" in mismatch.stderr
 
 
-def test_comparison_requires_one_compatible_cold_and_warm_set():
+def test_comparison_requires_one_compatible_post_refresh_and_warm_set():
     expected = "[pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P4'; tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }"
     raw = "[pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P4'; tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; query_mode = 'raw'; run_label = 'warm-serving'; expected_rollup = ''; metadata_signal = 'external'; external = $false; external_true_responses = 0; external_false_responses = 2; metadata_verified = $true; query_plan_signal = 'usedPreAggregations'; observed_rollup = ''; query_plan_request_id = 'request-raw' }"
-    cold = "[pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P4'; tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; query_mode = 'preaggregation'; run_label = 'cold-build'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup'; metadata_signal = 'external'; external = $true; external_true_responses = 2; external_false_responses = 0; metadata_verified = $true; query_plan_signal = 'usedPreAggregations'; observed_rollup = 'stb_pre_aggregations.unit_daily_activity_daily_activity_with_trip_alert_rollup'; query_plan_request_id = 'request-cold' }"
-    warm = cold.replace("cold-build", "warm-serving")
+    post_refresh = "[pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P4'; tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; query_mode = 'preaggregation'; run_label = 'post-refresh-serving'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup'; metadata_signal = 'external'; external = $true; external_true_responses = 2; external_false_responses = 0; metadata_verified = $true; query_plan_signal = 'usedPreAggregations'; observed_rollup = 'stb_pre_aggregations.unit_daily_activity_daily_activity_with_trip_alert_rollup'; query_plan_request_id = 'request-post-refresh' }"
+    warm = post_refresh.replace("post-refresh-serving", "warm-serving")
     result = invoke_powershell(
-        f". '{COMMON}'; $expected = {expected}; $summaries = @({raw}, {cold}, {warm}); "
+        f". '{COMMON}'; $expected = {expected}; $summaries = @({raw}, {post_refresh}, {warm}); "
         "Assert-ComparisonSummaries -Expected $expected -Summaries $summaries; 'PASS'"
     )
     assert result.stdout.strip() == "PASS"

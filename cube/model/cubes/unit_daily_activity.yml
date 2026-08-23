@@ -4,10 +4,10 @@ cubes:
     joins:
       - name: trip_summary
         relationship: many_to_one
-        sql: "{CUBE}.unit_id = {trip_summary.unit_id} AND {CUBE}.activity_date = {trip_summary.activity_date}"
+        sql: "{CUBE}.tenant_id = {trip_summary.tenant_id} AND {CUBE}.unit_id = {trip_summary.unit_id} AND {CUBE}.activity_date = {trip_summary.activity_date}"
       - name: alert_summary
         relationship: many_to_one
-        sql: "{CUBE}.unit_id = {alert_summary.unit_id} AND {CUBE}.activity_date = {alert_summary.activity_date}"
+        sql: "{CUBE}.tenant_id = {alert_summary.tenant_id} AND {CUBE}.unit_id = {alert_summary.unit_id} AND {CUBE}.activity_date = {alert_summary.activity_date}"
     measures:
       - name: total_distance
         type: sum
@@ -53,7 +53,7 @@ cubes:
         granularity: day
     dimensions:
       - name: activity_key
-        sql: "CONCAT({CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+        sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
         type: string
         primary_key: true
         public: false

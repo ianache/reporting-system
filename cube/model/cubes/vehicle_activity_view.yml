@@ -1,0 +1,30 @@
+views:
+  - name: vehicle_activity_view
+    description: Daily vehicle activity joined to its trip and alert summaries at tenant, unit, and day grain.
+    cubes:
+      - join_path: unit_daily_activity
+        includes:
+          - tenant_id
+          - distributor_id
+          - customer_id
+          - unit_id
+          - activity_date
+          - total_distance
+          - max_speed
+          - avg_speed
+          - idle_seconds
+          - event_count
+      - join_path: unit_daily_activity.trip_summary
+        includes:
+          - trip_count
+      - join_path: unit_daily_activity.alert_summary
+        includes:
+          - alert_count
+    access_policy:
+      - group: "*"
+        row_level:
+          filters:
+            - member: tenant_id
+              operator: equals
+              values:
+                - "{ securityContext.tenant_id }"

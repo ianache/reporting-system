@@ -8,17 +8,50 @@ import java.util.Map;
 import java.util.Set;
 
 public final class SecurityContextResolver {
+    private final String[] tenantClaims;
+    private final String[] distributorIdsClaims;
+    private final String[] customerIdsClaims;
+    private final String[] unitIdsClaims;
+
+    public SecurityContextResolver() {
+        this(new String[]{"tenant_id", "tenantId", "detalle.tenant_id"},
+                new String[]{"distributor_ids", "distributor_id"},
+                new String[]{"customer_ids", "customer_id"},
+                new String[]{"unit_ids", "unit_id"});
+    }
+
+    public SecurityContextResolver(String tenantClaim, String distributorIdsClaim,
+                                   String customerIdsClaim, String unitIdsClaim) {
+        this(new String[]{tenantClaim}, new String[]{distributorIdsClaim},
+                new String[]{customerIdsClaim}, new String[]{unitIdsClaim});
+    }
+
+    private SecurityContextResolver(String[] tenantClaims, String[] distributorIdsClaims,
+                                    String[] customerIdsClaims, String[] unitIdsClaims) {
+        this.tenantClaims = requiredClaimNames(tenantClaims);
+        this.distributorIdsClaims = requiredClaimNames(distributorIdsClaims);
+        this.customerIdsClaims = requiredClaimNames(customerIdsClaims);
+        this.unitIdsClaims = requiredClaimNames(unitIdsClaims);
+    }
+
     public ReportingSecurityContext resolve(Jwt jwt) {
         if (jwt == null) {
             throw new IllegalArgumentException("A validated JWT is required");
         }
-        var tenantId = firstString(jwt, "tenant_id", "tenantId", "detalle.tenant_id");
+        var tenantId = firstString(jwt, tenantClaims);
         if (tenantId == null || tenantId.isBlank()) {
             throw new IllegalArgumentException("A tenant claim is required");
         }
         return new ReportingSecurityContext(tenantId, jwt.getSubject(), roles(jwt),
-                ids(jwt, "distributor_ids", "distributor_id"),
-                ids(jwt, "customer_ids", "customer_id"), ids(jwt, "unit_ids", "unit_id"));
+                ids(jwt, distributorIdsClaims), ids(jwt, customerIdsClaims), ids(jwt, unitIdsClaims));
+    }
+
+    private String[] requiredClaimNames(String[] names) {
+        if (names == null || names.length == 0) throw new IllegalArgumentException("A claim name is required");
+        for (var name : names) {
+            if (name == null || name.isBlank()) throw new IllegalArgumentException("A claim name is required");
+        }
+        return names.clone();
     }
 
     private String firstString(Jwt jwt, String... names) {
@@ -48,6 +81,8 @@ public final class SecurityContextResolver {
             values.stream().map(String::valueOf).filter(s -> !s.isBlank()).forEach(result::add);
             return result;
         }
-        return value == null ? Set.of() : Set.of(String.valueOf(value));
+        if (value == null) return Set.of();
+        var result = String.valueOf(value);
+        return result.isBlank() ? Set.of() : Set.of(result);
     }
 }

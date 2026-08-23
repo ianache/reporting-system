@@ -7,10 +7,16 @@ cubes:
         sql: alert_count
     dimensions:
       - name: alert_key
-        sql: "CONCAT({CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
+        sql: "CONCAT({CUBE}.tenant_id, '-', {CUBE}.unit_id, '-', CAST({CUBE}.activity_date AS VARCHAR))"
         type: string
         primary_key: true
         public: false
+      - name: tenant_id
+        sql: tenant_id
+        type: string
+      - name: customer_id
+        sql: customer_id
+        type: string
       - name: unit_id
         sql: unit_id
         type: string

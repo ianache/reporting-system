@@ -55,7 +55,7 @@ function Invoke-PreAggregationRefresh([string]$TenantId) {
 if ([string]::IsNullOrWhiteSpace($TenantIds)) { $TenantIds = 'TENANT-A' }
 $configuredTenantIds = @($TenantIds -split ',' | ForEach-Object { $_.Trim() })
 if ($configuredTenantIds -contains '') { throw 'Tenant IDs must not be blank.' }
-if (@($configuredTenantIds | Select-Object -Unique).Count -ne $configuredTenantIds.Count) { throw 'Tenant IDs must not contain duplicates.' }
+$configuredTenantIds = @($configuredTenantIds | Select-Object -Unique)
 
 foreach ($TenantId in $configuredTenantIds) {
     Invoke-PreAggregationRefresh $TenantId

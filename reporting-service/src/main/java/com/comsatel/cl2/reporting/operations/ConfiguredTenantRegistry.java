@@ -17,9 +17,7 @@ public final class ConfiguredTenantRegistry implements TenantRegistry {
             if (tenantId.isEmpty()) {
                 throw new IllegalArgumentException("tenant IDs must not be blank");
             }
-            if (!configuredIds.add(tenantId)) {
-                throw new IllegalArgumentException("duplicate tenant ID: " + tenantId);
-            }
+            configuredIds.add(tenantId);
         }
         tenantIds = Set.copyOf(configuredIds);
     }

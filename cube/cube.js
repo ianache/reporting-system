@@ -1,7 +1,9 @@
-const configuredTenantIds = () => (process.env.CUBE_TENANT_IDS || 'TENANT-A')
-  .split(',')
-  .map((tenantId) => tenantId.trim())
-  .filter(Boolean);
+const configuredTenantIds = () => [...new Set(
+  (process.env.CUBE_TENANT_IDS || 'TENANT-A')
+    .split(',')
+    .map((tenantId) => tenantId.trim())
+    .filter(Boolean),
+)];
 
 module.exports = {
   scheduledRefreshContexts: () => configuredTenantIds()

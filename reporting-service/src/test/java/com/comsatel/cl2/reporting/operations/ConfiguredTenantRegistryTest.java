@@ -25,9 +25,9 @@ class ConfiguredTenantRegistryTest {
     }
 
     @Test
-    void rejectsDuplicateTenantIdsAfterTrimming() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new ConfiguredTenantRegistry("TENANT-A, TENANT-A"))
-                .withMessageContaining("duplicate");
+    void collapsesDuplicateTenantIdsAfterTrimming() {
+        var registry = new ConfiguredTenantRegistry(" TENANT-A, TENANT-B, TENANT-A ");
+
+        assertThat(registry.tenantIds()).containsExactlyInAnyOrder("TENANT-A", "TENANT-B");
     }
 }

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "dataset-selection",
+      "query": { "dataset": "vehicleActivity", "dimensions": [{ "id": "tenant.id" }], "metrics": [{ "id": "distance.total" }], "filters": [], "sorts": [] },
+      "expectedDataset": "vehicleActivity",
+      "expectedMembers": ["tenant.id", "distance.total"],
+      "expectedTenant": "TENANT-A"
+    },
+    {
+      "name": "metric-and-dimension-selection",
+      "query": { "dataset": "vehicleActivity", "dimensions": [{ "id": "unit.id" }, { "id": "tenant.id" }], "metrics": [{ "id": "speed.maximum" }], "filters": [], "sorts": [] },
+      "expectedDataset": "vehicleActivity",
+      "expectedMembers": ["unit.id", "tenant.id", "speed.maximum"],
+      "expectedTenant": "TENANT-A"
+    },
+    {
+      "name": "date-filter",
+      "query": { "dataset": "vehicleActivity", "dimensions": [{ "id": "calendar.day" }, { "id": "tenant.id" }], "metrics": [{ "id": "distance.total" }], "filters": [{ "field": "calendar.day", "operator": "BETWEEN", "values": ["2024-01-01", "2024-12-31"] }], "sorts": [] },
+      "expectedDataset": "vehicleActivity",
+      "expectedMembers": ["calendar.day", "tenant.id", "distance.total"],
+      "expectedTenant": "TENANT-A"
+    },
+    {
+      "name": "tenant-scope",
+      "query": { "dataset": "vehicleActivity", "dimensions": [{ "id": "unit.id" }, { "id": "tenant.id" }], "metrics": [{ "id": "distance.total" }], "filters": [], "sorts": [] },
+      "expectedDataset": "vehicleActivity",
+      "expectedMembers": ["unit.id", "tenant.id", "distance.total"],
+      "expectedTenant": "TENANT-A"
+    },
+    {
+      "name": "invalid-member",
+      "query": { "dataset": "vehicleActivity", "dimensions": [{ "id": "unsupported.member" }], "metrics": [{ "id": "distance.total" }], "filters": [], "sorts": [] },
+      "expectedDataset": "vehicleActivity",
+      "expectedMembers": [],
+      "expectedError": "INVALID_SEMANTIC_QUERY"
+    }
+  ]
+}

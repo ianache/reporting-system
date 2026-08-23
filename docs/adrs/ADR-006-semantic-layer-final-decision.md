@@ -32,11 +32,17 @@ is incomplete for production adoption.
   consistency or failure behavior.
 - Native access-policy, joins/views, Kubernetes and some OSS capability
   evidence remain partial or untested.
+- The semantic evaluation fixture is versioned and validates locally, but no
+  authenticated live evaluation has been observed; fixture coverage is not
+  production AI-readiness evidence.
 
 ## Conditions to revisit
 
-Reopen the decision only after the scorecard has evidence for the missing
-performance, observability, HOT integration and deployment capabilities, with
-no cross-tenant leaks and a completed production runbook. The current
+Reopen the decision only after the scorecard has observed evidence for the
+missing performance (including nominal-L), observability, HOT integration,
+deployment capabilities, and authenticated live semantic evaluation, with no
+cross-tenant leaks and a completed production runbook. All conditions must be
+met; fixture-only evaluation coverage does not satisfy the live-evaluation
+condition. The current
 `SemanticProvider` boundary and versioned report definitions should be kept so
 Cube Core can be re-evaluated without coupling the reporting domain to it.

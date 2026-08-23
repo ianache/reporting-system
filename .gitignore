@@ -8,3 +8,4 @@ lakehouse/generator/out/
 **/__pycache__/
 .pytest_cache/
 tests/performance/results/
+.worktrees/

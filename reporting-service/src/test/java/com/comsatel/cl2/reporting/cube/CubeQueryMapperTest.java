@@ -42,4 +42,32 @@ class CubeQueryMapperTest {
         assertThat(cubeQuery.measures()).containsExactly(
                 "trip_summary.trip_count", "alert_daily_summary.alert_count");
     }
+
+    @Test
+    void mapsAlertCountAtRawTypeGrainWhenAlertTypeIsSelected() {
+        var query = new SemanticQuery(
+                "vehicleActivity",
+                List.of(new SemanticDimension("unit.id"), new SemanticDimension("alert.type")),
+                List.of(new SemanticMetric("alert.count")), List.of(), List.of());
+
+        var cubeQuery = new CubeQueryMapper().toCubeQuery(query);
+
+        assertThat(cubeQuery.measures()).containsExactly("alert_summary.alert_count");
+        assertThat(cubeQuery.dimensions()).containsExactly(
+                "unit_daily_activity.unit_id", "alert_summary.alert_type");
+    }
+
+    @Test
+    void mapsAlertCountAtRawTypeGrainWhenAlertTypeIsFiltered() {
+        var query = new SemanticQuery(
+                "vehicleActivity", List.of(new SemanticDimension("unit.id")),
+                List.of(new SemanticMetric("alert.count")),
+                List.of(new SemanticFilter("alert.type", FilterOperator.EQUALS, List.of("SPEEDING"))), List.of());
+
+        var cubeQuery = new CubeQueryMapper().toCubeQuery(query);
+
+        assertThat(cubeQuery.measures()).containsExactly("alert_summary.alert_count");
+        assertThat(cubeQuery.filters()).containsExactly(new CubeFilter(
+                "alert_summary.alert_type", "equals", List.of("SPEEDING")));
+    }
 }

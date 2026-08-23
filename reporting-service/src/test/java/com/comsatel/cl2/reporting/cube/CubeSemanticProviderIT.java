@@ -72,6 +72,12 @@ class CubeSemanticProviderIT {
         assertThat(result.rows()).hasSize(4);
         assertThat(result.rows()).extracting(row -> row.get("alert.type"))
                 .contains("SPEEDING", "IDLE");
+        var speeding = result.rows().stream().filter(row -> row.get("unit.id").equals("A11")
+                && row.get("alert.type").equals("SPEEDING")).findFirst().orElseThrow();
+        var harshBraking = result.rows().stream().filter(row -> row.get("unit.id").equals("A11")
+                && row.get("alert.type").equals("HARSH_BRAKING")).findFirst().orElseThrow();
+        assertThat(speeding).containsEntry("alert.count", 5L);
+        assertThat(harshBraking).containsEntry("alert.count", 2L);
     }
 
     @Test

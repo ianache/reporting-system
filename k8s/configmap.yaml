@@ -1,0 +1,116 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reporting-config
+  namespace: cl2-reporting
+data:
+  REPORTING_TENANT_IDS: "TENANT-A"
+  CUBE_BASE_URL: http://cube:4000
+  HOT_BASE_URL: http://clickhouse:8123
+  HOT_USER: poc
+  HOT_MAX_AGE_SECONDS: "300"
+  KEYCLOAK_ISSUER_URI: https://oauth2.qa.comsatel.com.pe/realms/microservicios
+  KEYCLOAK_JWKS_URI: https://oauth2.qa.comsatel.com.pe/realms/microservicios/protocol/openid-connect/certs
+  REPORTING_TENANT_CLAIM: tenant_id
+  REPORTING_DISTRIBUTOR_IDS_CLAIM: distributor_ids
+  REPORTING_CUSTOMER_IDS_CLAIM: customer_ids
+  REPORTING_UNIT_IDS_CLAIM: unit_ids
+  MANAGEMENT_TRACING_SAMPLING: "1.0"
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo:4318/v1/traces
+  CUBEJS_DB_TYPE: trino
+  CUBEJS_DB_HOST: trino
+  CUBEJS_DB_PORT: "8080"
+  CUBEJS_DB_PRESTO_CATALOG: iceberg
+  CUBEJS_DB_SCHEMA: poc
+  CUBEJS_DB_USER: cube
+  CUBEJS_CUBESTORE_HOST: cubestore
+  CUBEJS_DEFAULT_API_SCOPES: meta,data,graphql,jobs
+  CUBEJS_EXTERNAL_DEFAULT: "true"
+  CUBE_TENANT_IDS: "TENANT-A"
+---
+# These dependencies are operated outside this template. Point the ExternalName
+# targets at the platform services (or replace with their platform manifests).
+apiVersion: v1
+kind: Service
+metadata:
+  name: trino
+  namespace: cl2-reporting
+spec:
+  type: ExternalName
+  externalName: trino.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cubestore
+  namespace: cl2-reporting
+spec:
+  type: ExternalName
+  externalName: cubestore.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clickhouse
+  namespace: cl2-reporting
+spec:
+  type: ExternalName
+  externalName: clickhouse.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: cl2-reporting
+spec:
+  type: ExternalName
+  externalName: minio.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cube-nginx-config
+  namespace: cl2-reporting
+data:
+  nginx.conf: |
+    events {}
+    http {
+      upstream cube_backend {
+        server cube-api:4000 max_fails=2 fail_timeout=5s;
+      }
+      server {
+        listen 4000;
+        location = /healthz { access_log off; return 200 'ok\n'; add_header Content-Type text/plain; }
+        location / {
+          proxy_pass http://cube_backend;
+          proxy_http_version 1.1;
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+          proxy_connect_timeout 2s;
+          proxy_read_timeout 30s;
+          proxy_send_timeout 30s;
+          proxy_next_upstream error timeout http_502 http_503 http_504;
+          proxy_next_upstream_tries 2;
+        }
+      }
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: cl2-reporting
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 10s
+    scrape_configs:
+      - job_name: reporting-service
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets: ['reporting-service:8080']
+      - job_name: cube
+        metrics_path: /metrics
+        static_configs:
+          - targets: ['cube:4000']

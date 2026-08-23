@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cube-refresh-worker
+  namespace: cl2-reporting
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: cube-refresh-worker }
+  template:
+    metadata:
+      labels: { app: cube-refresh-worker }
+    spec:
+      containers:
+        - name: cube-refresh-worker
+          image: cubejs/cube:latest
+          envFrom:
+            - configMapRef: { name: reporting-config }
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: CUBEJS_DEV_MODE
+              value: "false"
+            - name: CUBEJS_REFRESH_WORKER
+              value: "true"
+            - name: CUBEJS_SCHEDULED_REFRESH_DEFAULT
+              value: "true"
+            - name: CUBEJS_API_SECRET
+              valueFrom: { secretKeyRef: { name: reporting-secrets, key: CUBE_API_SECRET } }
+          volumeMounts:
+            - name: cube-schema
+              mountPath: /cube/conf
+          readinessProbe: { exec: { command: [node, -e, process.exit(0)] }, initialDelaySeconds: 15 }
+          livenessProbe: { exec: { command: [node, -e, process.exit(0)] }, initialDelaySeconds: 30 }
+      volumes:
+        - name: cube-schema
+          configMap: { name: cube-schema }

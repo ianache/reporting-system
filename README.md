@@ -2,6 +2,8 @@
 
 PoC reproducible para decidir si Cube Core OSS debe adoptarse como Semantic Layer de CL2 Reporting sobre Trino + Iceberg/S3.
 
+El template de despliegue y el procedimiento operativo estÃ¡n en [docs/runbooks/production-reporting.md](docs/runbooks/production-reporting.md). Valide los manifiestos con `pwsh -File tests/operations/verify-kubernetes-manifests.ps1` (requiere `kubectl` o `kubeconform`).
+
 ## Foundation
 
 ```powershell

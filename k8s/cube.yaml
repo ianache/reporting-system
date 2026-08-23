@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cube
+  namespace: cl2-reporting
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: cube }
+  template:
+    metadata:
+      labels: { app: cube }
+    spec:
+      containers:
+        - name: cube
+          image: cubejs/cube:latest
+          ports: [{ containerPort: 4000 }]
+          envFrom:
+            - configMapRef: { name: reporting-config }
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: CUBEJS_DEV_MODE
+              value: "false"
+            - name: CUBEJS_API_SECRET
+              valueFrom: { secretKeyRef: { name: reporting-secrets, key: CUBE_API_SECRET } }
+            - name: CUBEJS_SCHEDULED_REFRESH_DEFAULT
+              value: "false"
+          volumeMounts:
+            - name: cube-schema
+              mountPath: /cube/conf
+          readinessProbe: { tcpSocket: { port: 4000 }, initialDelaySeconds: 15 }
+          livenessProbe: { tcpSocket: { port: 4000 }, initialDelaySeconds: 30 }
+      volumes:
+        - name: cube-schema
+          configMap: { name: cube-schema }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cube-api
+  namespace: cl2-reporting
+spec:
+  selector: { app: cube }
+  ports: [{ port: 4000, targetPort: 4000 }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cube-schema
+  namespace: cl2-reporting
+data:
+  cube.js: |
+    const configuredTenantIds = () => [...new Set((process.env.CUBE_TENANT_IDS || 'TENANT-A').split(',').map((id) => id.trim()).filter(Boolean))];
+    module.exports = {
+      scheduledRefreshContexts: () => configuredTenantIds().map((tenantId) => ({ securityContext: { tenant_id: tenantId } })),
+      contextToAppId: ({ securityContext }) => {
+        if (!securityContext || !securityContext.tenant_id) throw new Error('tenant_id is required in the Cube security context');
+        return `CL2_REPORTING_${securityContext.tenant_id}`;
+      },
+      queryRewrite: (query, { securityContext }) => {
+        if (!securityContext || !securityContext.tenant_id) throw new Error('tenant_id is required in the Cube security context');
+        query.filters = query.filters || [];
+        query.filters.push({ member: 'unit_daily_activity.tenant_id', operator: 'equals', values: [securityContext.tenant_id] });
+        return query;
+      },
+    };

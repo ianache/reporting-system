@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cube-nginx
+  namespace: cl2-reporting
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: cube-nginx }
+  template:
+    metadata:
+      labels: { app: cube-nginx }
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports: [{ containerPort: 4000 }]
+          volumeMounts:
+            - name: nginx-config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+          readinessProbe: { httpGet: { path: /healthz, port: 4000 }, initialDelaySeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: 4000 }, initialDelaySeconds: 10 }
+      volumes:
+        - name: nginx-config
+          configMap: { name: cube-nginx-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cube
+  namespace: cl2-reporting
+spec:
+  selector: { app: cube-nginx }
+  ports: [{ port: 4000, targetPort: 4000 }]

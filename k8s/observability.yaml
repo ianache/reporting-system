@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observability
+  namespace: cl2-reporting
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: observability }
+  template:
+    metadata:
+      labels: { app: observability }
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:latest
+          args: [--config.file=/etc/prometheus/prometheus.yml]
+          ports: [{ containerPort: 9090 }]
+          volumeMounts:
+            - name: prometheus-config
+              mountPath: /etc/prometheus/prometheus.yml
+              subPath: prometheus.yml
+          readinessProbe: { httpGet: { path: /-/ready, port: 9090 }, initialDelaySeconds: 10 }
+          livenessProbe: { httpGet: { path: /-/healthy, port: 9090 }, initialDelaySeconds: 30 }
+        - name: tempo
+          image: grafana/tempo:latest
+          args: [-config.file=/etc/tempo/tempo.yml]
+          ports: [{ containerPort: 4318 }]
+          readinessProbe: { tcpSocket: { port: 4318 }, initialDelaySeconds: 10 }
+          livenessProbe: { tcpSocket: { port: 4318 }, initialDelaySeconds: 30 }
+      volumes:
+        - name: prometheus-config
+          configMap: { name: prometheus-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: cl2-reporting
+spec:
+  selector: { app: observability }
+  ports: [{ name: web, port: 9090, targetPort: 9090 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tempo
+  namespace: cl2-reporting
+spec:
+  selector: { app: observability }
+  ports: [{ name: otlp-http, port: 4318, targetPort: 4318 }]

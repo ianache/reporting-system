@@ -19,16 +19,6 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'performance-common.ps1')
 if ([string]::IsNullOrWhiteSpace($CubeBaseUrl)) { $CubeBaseUrl = 'http://localhost:4000' }
 
-function Get-ExpectedRollup([string]$SelectedProfile) {
-    switch ($SelectedProfile) {
-        'P1' { return 'unit_daily_activity.daily_activity_rollup' }
-        'P3' { return 'unit_daily_activity.daily_activity_rollup' }
-        'P4' { return 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }
-        'P5' { return 'unit_daily_activity.daily_activity_rollup' }
-        default { throw "UNAVAILABLE: profile $SelectedProfile has no defined matching pre-aggregation." }
-    }
-}
-
 function Set-CubePreAggregationState([bool]$Enabled) {
     $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
     $env:PRE_AGGREGATIONS_ENABLED = if ($Enabled) { 'true' } else { 'false' }
@@ -105,7 +95,7 @@ if ([string]::IsNullOrWhiteSpace($env:CUBE_TOKEN)) {
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $metadataPath = Join-Path $OutputDirectory 'benchmark-metadata.json'
 $queryIdentity = "${Profile}:${TenantId}"
-$preAggregationRollup = if ($Profile -eq 'P2') { '' } else { Get-ExpectedRollup $Profile }
+$preAggregationRollup = Get-ExpectedRollupForProfile $Profile
 $metadata = if (Test-Path $metadataPath) { Get-Content -Raw $metadataPath | ConvertFrom-Json } else { $null }
 if ($null -ne $metadata) {
     if ([string]::IsNullOrWhiteSpace($metadata.comparison_id)) { throw 'UNAVAILABLE: existing result directory has no comparison ID.' }
@@ -150,7 +140,7 @@ else {
     Set-CubePreAggregationState $true
     $stopwatch = [Diagnostics.Stopwatch]::StartNew()
     $refreshArgs = @{ TenantIds = $TenantId; CubeBaseUrl = $CubeBaseUrl }
-    if ($Profile -eq 'P4') { $refreshArgs.IncludeJoinedRollup = $true }
+    if ($Profile -in @('P2', 'P4')) { $refreshArgs.IncludeJoinedRollup = $true }
     & (Join-Path $PSScriptRoot '..\operations\refresh-preaggregations.ps1') @refreshArgs | Out-Null
     $stopwatch.Stop()
     $refreshDuration = [long]$stopwatch.ElapsedMilliseconds

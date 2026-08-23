@@ -68,6 +68,9 @@ def test_mode_metadata_requires_matching_identity_and_external_signal():
         "tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; query_mode = 'preaggregation'; "
         "run_label = 'warm-serving'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup'; "
         "metadata_signal = 'external'; external = $true; external_true_responses = 2; external_false_responses = 0; metadata_verified = $true }; "
+        "$actual | Add-Member -NotePropertyName query_plan_signal -NotePropertyValue 'usedPreAggregations'; "
+        "$actual | Add-Member -NotePropertyName observed_rollup -NotePropertyValue 'stb_pre_aggregations.unit_daily_activity_daily_activity_with_trip_alert_rollup'; "
+        "$actual | Add-Member -NotePropertyName query_plan_request_id -NotePropertyValue 'request-42'; "
         "Assert-ModeMetadata -Expected $expected -Actual $actual; 'PASS'"
     )
     assert valid.stdout.strip() == "PASS"
@@ -81,6 +84,9 @@ def test_mode_metadata_requires_matching_identity_and_external_signal():
         "tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; query_mode = 'preaggregation'; "
         "run_label = 'warm-serving'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup'; "
         "metadata_signal = 'external'; external = $false; external_true_responses = 0; external_false_responses = 2; metadata_verified = $true }; "
+        "$actual | Add-Member -NotePropertyName query_plan_signal -NotePropertyValue 'usedPreAggregations'; "
+        "$actual | Add-Member -NotePropertyName observed_rollup -NotePropertyValue 'stb_pre_aggregations.unit_daily_activity_daily_activity_with_trip_alert_rollup'; "
+        "$actual | Add-Member -NotePropertyName query_plan_request_id -NotePropertyValue 'request-42'; "
         "Assert-ModeMetadata -Expected $expected -Actual $actual",
         expect_success=False,
     )
@@ -90,8 +96,8 @@ def test_mode_metadata_requires_matching_identity_and_external_signal():
 
 def test_comparison_requires_one_compatible_cold_and_warm_set():
     expected = "[pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P4'; tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }"
-    raw = "[pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P4'; tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; query_mode = 'raw'; run_label = 'warm-serving'; expected_rollup = ''; metadata_signal = 'external'; external = $false; external_true_responses = 0; external_false_responses = 2; metadata_verified = $true }"
-    cold = "[pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P4'; tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; query_mode = 'preaggregation'; run_label = 'cold-build'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup'; metadata_signal = 'external'; external = $true; external_true_responses = 2; external_false_responses = 0; metadata_verified = $true }"
+    raw = "[pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P4'; tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; query_mode = 'raw'; run_label = 'warm-serving'; expected_rollup = ''; metadata_signal = 'external'; external = $false; external_true_responses = 0; external_false_responses = 2; metadata_verified = $true; query_plan_signal = 'usedPreAggregations'; observed_rollup = ''; query_plan_request_id = 'request-raw' }"
+    cold = "[pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P4'; tenant_id = 'TENANT-001'; query_identity = 'P4:TENANT-001'; query_mode = 'preaggregation'; run_label = 'cold-build'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup'; metadata_signal = 'external'; external = $true; external_true_responses = 2; external_false_responses = 0; metadata_verified = $true; query_plan_signal = 'usedPreAggregations'; observed_rollup = 'stb_pre_aggregations.unit_daily_activity_daily_activity_with_trip_alert_rollup'; query_plan_request_id = 'request-cold' }"
     warm = cold.replace("cold-build", "warm-serving")
     result = invoke_powershell(
         f". '{COMMON}'; $expected = {expected}; $summaries = @({raw}, {cold}, {warm}); "
@@ -113,6 +119,55 @@ def test_mode_metadata_rejects_unobserved_external_signal():
     )
     assert result.returncode != 0
     assert "UNAVAILABLE" in result.stderr
+
+
+def test_preaggregation_rejects_self_reported_expected_rollup_without_observed_plan():
+    result = invoke_powershell(
+        f". '{COMMON}'; $expected = [pscustomobject]@{{ comparison_id = 'comparison-42'; dataset = 'M'; "
+        "profile = 'P2'; tenant_id = 'TENANT-001'; query_identity = 'P2:TENANT-001'; "
+        "query_mode = 'preaggregation'; run_label = 'warm-serving'; "
+        "expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }; "
+        "$actual = [pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P2'; "
+        "tenant_id = 'TENANT-001'; query_identity = 'P2:TENANT-001'; query_mode = 'preaggregation'; "
+        "run_label = 'warm-serving'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup'; "
+        "metadata_signal = 'external'; external = $true; external_true_responses = 2; external_false_responses = 0; "
+        "metadata_verified = $true }; Assert-ModeMetadata -Expected $expected -Actual $actual",
+        expect_success=False,
+    )
+    assert result.returncode != 0
+    assert "UNAVAILABLE" in result.stderr
+
+
+def test_preaggregation_accepts_named_observed_rollup_signal():
+    result = invoke_powershell(
+        f". '{COMMON}'; $expected = [pscustomobject]@{{ comparison_id = 'comparison-42'; dataset = 'M'; "
+        "profile = 'P2'; tenant_id = 'TENANT-001'; query_identity = 'P2:TENANT-001'; "
+        "query_mode = 'preaggregation'; run_label = 'warm-serving'; "
+        "expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }; "
+        "$actual = [pscustomobject]@{ comparison_id = 'comparison-42'; dataset = 'M'; profile = 'P2'; "
+        "tenant_id = 'TENANT-001'; query_identity = 'P2:TENANT-001'; query_mode = 'preaggregation'; "
+        "run_label = 'warm-serving'; expected_rollup = 'unit_daily_activity.daily_activity_with_trip_alert_rollup'; "
+        "metadata_signal = 'external'; external = $true; external_true_responses = 2; external_false_responses = 0; "
+        "metadata_verified = $true; query_plan_signal = 'usedPreAggregations'; "
+        "observed_rollup = 'stb_pre_aggregations.unit_daily_activity_daily_activity_with_trip_alert_rollup'; "
+        "query_plan_request_id = 'request-42' }; Assert-ModeMetadata -Expected $expected -Actual $actual; 'PASS'"
+    )
+    assert result.stdout.strip() == "PASS"
+
+
+def test_every_allowed_profile_has_an_expected_supported_rollup():
+    result = invoke_powershell(
+        f". '{COMMON}'; @('P1', 'P2', 'P3', 'P4', 'P5') | ForEach-Object {{ "
+        "[pscustomobject]@{ profile = $_; rollup = Get-ExpectedRollupForProfile $_ } } | ConvertTo-Json -Compress"
+    )
+    profiles = json.loads(result.stdout)
+    assert {entry["profile"]: entry["rollup"] for entry in profiles} == {
+        "P1": "unit_daily_activity.daily_activity_rollup",
+        "P2": "unit_daily_activity.daily_activity_with_trip_alert_rollup",
+        "P3": "unit_daily_activity.daily_activity_rollup",
+        "P4": "unit_daily_activity.daily_activity_with_trip_alert_rollup",
+        "P5": "unit_daily_activity.daily_activity_rollup",
+    }
 
 
 def test_static_contract_verifies_compose_mode_propagation():

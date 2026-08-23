@@ -25,6 +25,39 @@ function Get-MeasurementEnvironment([string]$ComparisonId, [string]$QueryMode, [
     }
 }
 
+function Get-ExpectedRollupForProfile([string]$Profile) {
+    switch ($Profile) {
+        'P1' { return 'unit_daily_activity.daily_activity_rollup' }
+        'P2' { return 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }
+        'P3' { return 'unit_daily_activity.daily_activity_rollup' }
+        'P4' { return 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }
+        'P5' { return 'unit_daily_activity.daily_activity_rollup' }
+        default { throw "UNSUPPORTED: profile $Profile has no compatible pre-aggregation." }
+    }
+}
+
+function ConvertTo-NormalizedRollupIdentifier([string]$Value) {
+    if ([string]::IsNullOrWhiteSpace($Value)) { return '' }
+    return (($Value -replace '[^A-Za-z0-9]+', '_').Trim('_').ToLowerInvariant())
+}
+
+function Get-ObservedRollupEvidence([string[]]$LogPaths, [string]$ComparisonId) {
+    $comparisonPattern = [regex]::Escape($ComparisonId)
+    $pattern = ('CUBE_ROLLUP_OBSERVED\s+comparison_id={0}\s+request_id=([^\s"]+)\s+observed_rollup=([^\s"]+)' -f $comparisonPattern)
+    foreach ($path in $LogPaths) {
+        if (-not (Test-Path $path)) { continue }
+        foreach ($line in Get-Content -Path $path) {
+            $match = [regex]::Match($line, $pattern)
+            if (-not $match.Success) { continue }
+            [pscustomobject]@{
+                request_id = [uri]::UnescapeDataString($match.Groups[1].Value)
+                observed_rollup = [uri]::UnescapeDataString($match.Groups[2].Value)
+                source_log = $path
+            }
+        }
+    }
+}
+
 function Get-ContainerNetworkDelta([object[]]$Samples) {
     if ($Samples.Count -eq 0) { throw 'UNAVAILABLE: no Docker network samples were captured.' }
     $firstParts = $Samples[0].network -split '/'
@@ -92,6 +125,25 @@ function Assert-ModeMetadata([object]$Expected, [object]$Actual) {
     $observedExpectedResponses = if ($expectedExternal) { [long]$Actual.external_true_responses } else { [long]$Actual.external_false_responses }
     if ($observedExpectedResponses -lt 1) {
         throw 'UNAVAILABLE: Cube did not record an observed external response marker for the requested mode.'
+    }
+    if ([string]$Actual.query_plan_signal -ne 'usedPreAggregations') {
+        throw 'UNAVAILABLE: Cube did not expose a usedPreAggregations query-plan signal for the measured request.'
+    }
+    if ($expectedExternal) {
+        if ([string]::IsNullOrWhiteSpace([string]$Actual.observed_rollup)) {
+            throw 'UNAVAILABLE: expected rollup is self-reported but Cube did not expose an observed rollup.'
+        }
+        if ([string]::IsNullOrWhiteSpace([string]$Actual.query_plan_request_id)) {
+            throw 'UNAVAILABLE: Cube did not expose an identifier for the measured request with the observed rollup.'
+        }
+        $expectedRollupToken = ConvertTo-NormalizedRollupIdentifier ([string]$Expected.expected_rollup)
+        $observedRollupToken = ConvertTo-NormalizedRollupIdentifier ([string]$Actual.observed_rollup)
+        if ([string]::IsNullOrWhiteSpace($expectedRollupToken) -or -not $observedRollupToken.Contains($expectedRollupToken)) {
+            throw 'UNAVAILABLE: Cube observed a different pre-aggregation than the expected rollup.'
+        }
+    }
+    elseif (-not [string]::IsNullOrWhiteSpace([string]$Actual.observed_rollup)) {
+        throw 'UNAVAILABLE: raw mode observed a pre-aggregation in the Cube query plan.'
     }
 }
 

@@ -46,6 +46,9 @@ cubes:
       - name: daily_activity_with_trip_alert_rollup
         measures:
           - total_distance
+          - max_speed
+          - avg_speed
+          - idle_seconds
           - trip_summary.trip_count
           - alert_daily_summary.alert_count
         dimensions:

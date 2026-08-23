@@ -19,6 +19,9 @@ const modeMetadataUnavailable = new Counter('mode_metadata_unavailable');
 const modeMetadataMismatch = new Counter('mode_metadata_mismatch');
 const modeMetadataExternalTrue = new Counter('mode_metadata_external_true');
 const modeMetadataExternalFalse = new Counter('mode_metadata_external_false');
+const modeMetadataPlanObserved = new Counter('mode_metadata_plan_observed');
+const modeMetadataObservedRollup = new Counter('mode_metadata_observed_rollup');
+let loggedObservedRollup = false;
 
 export const options = {
   vus: Number(__ENV.VUS || 1),
@@ -29,6 +32,8 @@ export const options = {
     mode_metadata_verified: ['count>0'],
     mode_metadata_unavailable: ['count==0'],
     mode_metadata_mismatch: ['count==0'],
+    mode_metadata_plan_observed: ['count>0'],
+    mode_metadata_observed_rollup: [queryMode === 'preaggregation' ? 'count>0' : 'count==0'],
   },
 };
 
@@ -36,27 +41,79 @@ export function setup() {
   if (queryMode !== 'raw' && queryMode !== 'preaggregation') {
     throw new Error('Set QUERY_MODE to raw or preaggregation before running k6.');
   }
+  if (queryMode === 'preaggregation' && !expectedRollup) {
+    throw new Error('Set EXPECTED_ROLLUP to the rollup that the pre-aggregation run must observe.');
+  }
   if (profile === 'P5') {
     console.log('P5 measures the supported daily event-density proxy; Cube does not expose location-event event_time.');
   }
 }
 
-function recordModeMetadata(response) {
-  let external;
+function normalizeRollupIdentifier(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+
+function getMeasuredResult(response) {
   try {
-    external = response.json('external');
+    const payload = response.json();
+    if (payload && Array.isArray(payload.results) && payload.results.length === 1) return { payload, result: payload.results[0] };
+    return { payload, result: payload };
   } catch (_) {
+    return null;
+  }
+}
+
+function getObservedPreAggregations(payload, result) {
+  const used = result && result.usedPreAggregations !== undefined ? result.usedPreAggregations : payload && payload.usedPreAggregations;
+  if (!used || typeof used !== 'object' || Array.isArray(used)) return null;
+  return Object.entries(used).map(([name, details]) => ({
+    name,
+    targetTable: details && typeof details === 'object' ? details.targetTableName || details.targetTable : '',
+  }));
+}
+
+function recordModeMetadata(response) {
+  const measured = getMeasuredResult(response);
+  if (!measured) {
     modeMetadataUnavailable.add(1);
     return;
   }
-  if (typeof external !== 'boolean') {
+  const { payload, result } = measured;
+  const external = typeof result.external === 'boolean' ? result.external : payload.external;
+  const observedPreAggregations = getObservedPreAggregations(payload, result);
+  if (typeof external !== 'boolean' || !observedPreAggregations) {
     modeMetadataUnavailable.add(1);
-  } else {
-    if (external) modeMetadataExternalTrue.add(1);
-    else modeMetadataExternalFalse.add(1);
-    if ((queryMode === 'preaggregation') !== external) modeMetadataMismatch.add(1);
-    else modeMetadataVerified.add(1);
+    return;
   }
+  if (external) modeMetadataExternalTrue.add(1);
+  else modeMetadataExternalFalse.add(1);
+  if ((queryMode === 'preaggregation') !== external) {
+    modeMetadataMismatch.add(1);
+    return;
+  }
+  const expectedToken = normalizeRollupIdentifier(expectedRollup);
+  const observed = observedPreAggregations.find((entry) =>
+    normalizeRollupIdentifier(entry.name).includes(expectedToken) ||
+    normalizeRollupIdentifier(entry.targetTable).includes(expectedToken));
+  if (queryMode === 'preaggregation' && !observed) {
+    modeMetadataMismatch.add(1);
+    return;
+  }
+  if (queryMode === 'raw' && observedPreAggregations.length !== 0) {
+    modeMetadataMismatch.add(1);
+    return;
+  }
+  modeMetadataPlanObserved.add(1);
+  if (queryMode === 'preaggregation') {
+    modeMetadataObservedRollup.add(1);
+    if (!loggedObservedRollup) {
+      const requestId = result.requestId || payload.requestId || response.headers['X-Request-Id'] || `vu-${__VU}-iteration-${__ITER}`;
+      const observedRollup = normalizeRollupIdentifier(observed.name).includes(expectedToken) ? observed.name : observed.targetTable;
+      console.log(`CUBE_ROLLUP_OBSERVED comparison_id=${comparisonId} request_id=${encodeURIComponent(requestId)} observed_rollup=${encodeURIComponent(observedRollup)}`);
+      loggedObservedRollup = true;
+    }
+  }
+  modeMetadataVerified.add(1);
 }
 
 function metricCount(data, name) {
@@ -69,6 +126,8 @@ export function handleSummary(data) {
   const verified = metricCount(data, 'mode_metadata_verified');
   const externalTrue = metricCount(data, 'mode_metadata_external_true');
   const externalFalse = metricCount(data, 'mode_metadata_external_false');
+  const planObserved = metricCount(data, 'mode_metadata_plan_observed');
+  const observedRollup = metricCount(data, 'mode_metadata_observed_rollup');
   const metadata = {
     comparison_id: comparisonId,
     dataset,
@@ -80,7 +139,10 @@ export function handleSummary(data) {
     expected_rollup: expectedRollup,
     metadata_signal: 'external',
     external: queryMode === 'preaggregation' ? externalTrue > 0 && externalFalse === 0 : externalFalse > 0 && externalTrue === 0 ? false : null,
-    metadata_verified: verified > 0 && unavailable === 0 && mismatch === 0,
+    query_plan_signal: planObserved > 0 ? 'usedPreAggregations' : null,
+    query_plan_observations: planObserved,
+    observed_rollup_responses: observedRollup,
+    metadata_verified: verified > 0 && unavailable === 0 && mismatch === 0 && planObserved > 0 && (queryMode !== 'preaggregation' || observedRollup > 0),
     verified_responses: verified,
     unavailable_responses: unavailable,
     mismatched_responses: mismatch,
@@ -102,13 +164,13 @@ const queries = {
     measures: [
       'unit_daily_activity.total_distance', 'unit_daily_activity.max_speed',
       'unit_daily_activity.avg_speed', 'unit_daily_activity.idle_seconds',
-      'trip_summary.trip_count', 'alert_summary.alert_count',
+      'trip_summary.trip_count', 'alert_daily_summary.alert_count',
     ],
     dimensions: ['unit_daily_activity.unit_id', 'unit_daily_activity.customer_id', 'unit_daily_activity.activity_date'],
     filters: [{ member: 'unit_daily_activity.tenant_id', operator: 'equals', values: [tenant] }],
   },
   P4: {
-    measures: ['unit_daily_activity.total_distance', 'trip_summary.trip_count', 'alert_summary.alert_count'],
+    measures: ['unit_daily_activity.total_distance', 'trip_summary.trip_count', 'alert_daily_summary.alert_count'],
     dimensions: ['unit_daily_activity.unit_id', 'unit_daily_activity.customer_id'],
     filters: [{ member: 'unit_daily_activity.tenant_id', operator: 'equals', values: [tenant] }],
   },

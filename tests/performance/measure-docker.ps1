@@ -65,6 +65,27 @@ try {
     }
 
     $modeMetadata = Get-Content -Raw $modeMetadataPath | ConvertFrom-Json
+    $observedRollupEvidence = @(Get-ObservedRollupEvidence -LogPaths @($k6Out, $k6Err) -ComparisonId $ComparisonId)
+    if ($QueryMode -eq 'preaggregation') {
+        $expectedRollupToken = ConvertTo-NormalizedRollupIdentifier $ExpectedRollup
+        $matchingEvidence = @($observedRollupEvidence | Where-Object {
+            (ConvertTo-NormalizedRollupIdentifier $_.observed_rollup).Contains($expectedRollupToken)
+        })
+        if ($matchingEvidence.Count -eq 0) {
+            throw "UNAVAILABLE: k6 did not capture a Cube usedPreAggregations rollup name for $ExpectedRollup. See $k6Out"
+        }
+        $modeMetadata | Add-Member -Force -NotePropertyName observed_rollup -NotePropertyValue $matchingEvidence[0].observed_rollup
+        $modeMetadata | Add-Member -Force -NotePropertyName query_plan_request_id -NotePropertyValue $matchingEvidence[0].request_id
+        $modeMetadata | Add-Member -Force -NotePropertyName query_plan_evidence_log -NotePropertyValue $matchingEvidence[0].source_log
+    }
+    else {
+        if ($observedRollupEvidence.Count -ne 0) {
+            throw 'UNAVAILABLE: raw measurement logged an observed Cube pre-aggregation rollup.'
+        }
+        $modeMetadata | Add-Member -Force -NotePropertyName observed_rollup -NotePropertyValue ''
+        $modeMetadata | Add-Member -Force -NotePropertyName query_plan_request_id -NotePropertyValue ''
+    }
+    $modeMetadata | ConvertTo-Json -Depth 6 | Set-Content -Path $modeMetadataPath
     $expectedMetadata = [pscustomobject]@{
         comparison_id = $ComparisonId
         dataset = $Dataset
@@ -91,6 +112,12 @@ try {
         query_mode = $QueryMode
         run_label = $RunLabel
         expected_rollup = $ExpectedRollup
+        query_plan_signal = $modeMetadata.query_plan_signal
+        query_plan_observations = [long]$modeMetadata.query_plan_observations
+        observed_rollup = $modeMetadata.observed_rollup
+        observed_rollup_responses = [long]$modeMetadata.observed_rollup_responses
+        query_plan_request_id = $modeMetadata.query_plan_request_id
+        query_plan_evidence_log = $modeMetadata.query_plan_evidence_log
         metadata_signal = $modeMetadata.metadata_signal
         external = [bool]$modeMetadata.external
         metadata_verified = [bool]$modeMetadata.metadata_verified

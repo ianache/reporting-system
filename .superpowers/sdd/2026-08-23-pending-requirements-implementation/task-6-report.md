@@ -73,3 +73,36 @@
   `external=false` response counts. A summary without at least one observation
   of the expected signal is rejected as `UNAVAILABLE`; it cannot pass by merely
   restating the requested mode.
+
+## Fix round 2
+
+- Every allowed semantic profile now maps to a compatible expected rollup. P2
+  and P4 use the joined daily activity/trip/daily-alert rollup; it now includes
+  P2's `max_speed`, `avg_speed`, and `idle_seconds` measures. Their k6 query
+  uses `alert_daily_summary.alert_count`, the same daily-grain alert measure
+  present in that rollup.
+- Pre-aggregation evidence is now independent of `expected_rollup`. For every
+  measured Cube response, k6 inspects the response's `usedPreAggregations`
+  query-plan field and validates the actual named rollup (or target table)
+  against the expected rollup. It emits the concrete observed name with the
+  measured request identifier; `measure-docker` captures that evidence in both
+  the Cube mode metadata and resource summary. Missing, mismatched, or
+  self-reported-only evidence is `UNAVAILABLE`, so no comparison delta is
+  produced.
+- Raw runs likewise require an observed empty `usedPreAggregations` plan.
+  Existing per-container first/last RX/TX run deltas and comparison identity,
+  dataset/profile/tenant/query, and cold/warm compatibility validation remain
+  in effect.
+- TDD: the new contract initially showed that pre-aggregation metadata could
+  pass without an observed rollup and that P2 had no mapping. The final focused
+  contracts include rejection of self-reported-only metadata, acceptance only
+  of a concrete observed signal, all-profile rollup mapping, P2 rollup measure
+  coverage, Compose mode propagation, PowerShell parsing, and k6 syntax.
+- Verification: `python -m pytest lakehouse/generator/tests
+  tests/performance/test_performance_contract.py -q` completed with 14 passed;
+  `verify-performance-contract.ps1`, `git diff --check`, and k6 Node syntax
+  passed; `mvn test` completed with 33 tests and no failures/errors. A real
+  comparison remains unavailable without `CUBE_TOKEN` and exits before Cube
+  state or results are changed. The L preflight stayed honest: 68,719,476,736
+  required bytes versus 15,868,325,888 available bytes; no L data was
+  generated or loaded.

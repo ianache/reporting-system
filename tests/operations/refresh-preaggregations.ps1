@@ -1,10 +1,14 @@
 param(
     [string]$TenantIds = $env:REPORTING_TENANT_IDS,
     [int]$TimeoutSeconds = 180,
-    [switch]$IncludeJoinedRollup
+    [switch]$IncludeJoinedRollup,
+    [string]$PushgatewayUrl = $env:REFRESH_METRICS_PUSHGATEWAY_URL,
+    [string]$CubeBaseUrl = $env:CUBE_BASE_URL
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($PushgatewayUrl)) { $PushgatewayUrl = 'http://localhost:9091' }
+if ([string]::IsNullOrWhiteSpace($CubeBaseUrl)) { $CubeBaseUrl = 'http://localhost:4000' }
 
 function ConvertTo-B64Url([byte[]]$Bytes) {
     [Convert]::ToBase64String($Bytes).TrimEnd('=') -replace '\+', '-' -replace '/', '_'
@@ -20,9 +24,22 @@ function New-CubeToken([string]$Tenant) {
     "$unsigned.$(ConvertTo-B64Url ($mac.ComputeHash($utf8.GetBytes($unsigned))))"
 }
 
+function Publish-PreAggregationRefreshMetric([string]$TenantId, [bool]$Succeeded) {
+    if ([string]::IsNullOrWhiteSpace($PushgatewayUrl)) { return }
+    $value = if ($Succeeded) { '1' } else { '0' }
+    $escapedTenant = $TenantId.Replace('\\', '\\\\').Replace('"', '\"').Replace("`n", '\\n')
+    $metric = @"
+# TYPE reporting_preaggregation_refresh_last_success gauge
+reporting_preaggregation_refresh_last_success{tenant_id="$escapedTenant"} $value
+"@
+    $metric += "`n"
+    $target = "$($PushgatewayUrl.TrimEnd('/'))/metrics/job/reporting_preaggregation_refresh/tenant/$([uri]::EscapeDataString($TenantId))"
+    Invoke-WebRequest -UseBasicParsing -Method Put -Uri $target -ContentType 'text/plain; version=0.0.4' -Body $metric | Out-Null
+}
+
 function Invoke-PreAggregationRefresh([string]$TenantId) {
     $headers = @{ Authorization = (New-CubeToken $TenantId) }
-    $endpoint = 'http://localhost:4000/cubejs-api/v1/pre-aggregations/jobs'
+    $endpoint = "$($CubeBaseUrl.TrimEnd('/'))/cubejs-api/v1/pre-aggregations/jobs"
     $preAggregations = @('unit_daily_activity.daily_activity_rollup')
     if ($IncludeJoinedRollup) { $preAggregations += 'unit_daily_activity.daily_activity_with_trip_alert_rollup' }
     $selector = @{
@@ -49,6 +66,7 @@ function Invoke-PreAggregationRefresh([string]$TenantId) {
     } while ($pending.Count -gt 0 -and ((Get-Date) - $started).TotalSeconds -lt $TimeoutSeconds)
 
     if ($pending.Count -gt 0) { throw "Pre-aggregation refresh timed out for $TenantId" }
+    try { Publish-PreAggregationRefreshMetric $TenantId $true } catch { Write-Warning "Could not publish refresh metric: $($_.Exception.Message)" }
     Write-Output "PASS: pre-aggregations refreshed for $TenantId."
 }
 
@@ -58,5 +76,10 @@ if ($configuredTenantIds -contains '') { throw 'Tenant IDs must not be blank.' }
 $configuredTenantIds = @($configuredTenantIds | Select-Object -Unique)
 
 foreach ($TenantId in $configuredTenantIds) {
-    Invoke-PreAggregationRefresh $TenantId
+    try {
+        Invoke-PreAggregationRefresh $TenantId
+    } catch {
+        try { Publish-PreAggregationRefreshMetric $TenantId $false } catch { Write-Warning "Could not publish refresh metric: $($_.Exception.Message)" }
+        throw
+    }
 }

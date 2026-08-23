@@ -10,3 +10,7 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ['cube:4000']
+  - job_name: refresh-metrics
+    honor_labels: true
+    static_configs:
+      - targets: ['pushgateway:9091']

@@ -32,3 +32,11 @@
   headers or payload. The current Cube image therefore has no real downstream
   query ID available; the reporting service records the explicit unavailable
   state and never fabricates a correlation ID.
+- The refresh dashboard panel is backed by
+  `reporting_preaggregation_refresh_last_success`, emitted only after the
+  refresh workflow reaches `done` or exits with a refresh failure. The metric
+  is pushed to the local Pushgateway at `http://localhost:9091` by default;
+  `REFRESH_METRICS_PUSHGATEWAY_URL` overrides that endpoint. Prometheus
+  scrapes it as `refresh-metrics`. Cube availability remains a separate
+  `up{job="cube"}` panel. Reporting-service CPU and heap panels use
+  Micrometer's `process_cpu_usage` and `jvm_memory_used_bytes`.

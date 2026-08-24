@@ -27,7 +27,8 @@
       "@web-portal/feature-designer": [
         "./libs/web/feature-designer/src/index.ts"
       ],
-      "@web-portal/dev-harness": ["./libs/web/dev-harness/src/index.ts"]
+      "@web-portal/dev-harness": ["./libs/web/dev-harness/src/index.ts"],
+      "@web-portal/feature-admin": ["./libs/web/feature-admin/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

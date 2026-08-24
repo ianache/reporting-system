@@ -15,6 +15,10 @@ export const routes: Route[] = [
     loadComponent: () => import('./designer-page-shell.component').then((m) => m.DesignerPageShellComponent),
     title: 'Designer · CL2 Reporting',
   },
-  { path: 'admin', component: PlaceholderComponent, title: 'Modelo semántico · CL2 Reporting' },
+  {
+    path: 'admin',
+    loadComponent: () => import('@web-portal/feature-admin').then((m) => m.AdminComponent),
+    title: 'Modelo semántico · CL2 Reporting',
+  },
   { path: 'evidence', component: PlaceholderComponent, title: 'Evidencia PoC · CL2 Reporting' },
 ];

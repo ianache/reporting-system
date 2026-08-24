@@ -46,7 +46,13 @@
               "maximumError": "8kb"
             }
           ],
-          "outputHashing": "all"
+          "outputHashing": "all",
+          "fileReplacements": [
+            {
+              "replace": "apps/web/src/app/harness-loader.ts",
+              "with": "apps/web/src/app/harness-loader.prod.ts"
+            }
+          ]
         },
         "development": {
           "optimization": false,

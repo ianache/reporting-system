@@ -5,7 +5,11 @@ import { Component } from '@angular/core';
 class PlaceholderComponent {}
 
 export const routes: Route[] = [
-  { path: '', component: PlaceholderComponent, title: 'Catálogo · CL2 Reporting' },
+  {
+    path: '',
+    loadComponent: () => import('@web-portal/feature-catalog').then((m) => m.CatalogComponent),
+    title: 'Catálogo · CL2 Reporting',
+  },
   { path: 'designer', component: PlaceholderComponent, title: 'Designer · CL2 Reporting' },
   { path: 'admin', component: PlaceholderComponent, title: 'Modelo semántico · CL2 Reporting' },
   { path: 'evidence', component: PlaceholderComponent, title: 'Evidencia PoC · CL2 Reporting' },

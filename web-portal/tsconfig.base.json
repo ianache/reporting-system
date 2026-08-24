@@ -20,7 +20,8 @@
       ],
       "@web-portal/design-tokens": ["./libs/web/design-tokens/src/index.ts"],
       "@web-portal/mock-data": ["./libs/web/mock-data/src/index.ts"],
-      "@web-portal/ui": ["./libs/web/ui/src/index.ts"]
+      "@web-portal/ui": ["./libs/web/ui/src/index.ts"],
+      "@web-portal/feature-catalog": ["./libs/web/feature-catalog/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

@@ -10,7 +10,11 @@ export const routes: Route[] = [
     loadComponent: () => import('@web-portal/feature-catalog').then((m) => m.CatalogComponent),
     title: 'Catálogo · CL2 Reporting',
   },
-  { path: 'designer', component: PlaceholderComponent, title: 'Designer · CL2 Reporting' },
+  {
+    path: 'designer',
+    loadComponent: () => import('@web-portal/feature-designer').then((m) => m.DesignerPageComponent),
+    title: 'Designer · CL2 Reporting',
+  },
   { path: 'admin', component: PlaceholderComponent, title: 'Modelo semántico · CL2 Reporting' },
   { path: 'evidence', component: PlaceholderComponent, title: 'Evidencia PoC · CL2 Reporting' },
 ];

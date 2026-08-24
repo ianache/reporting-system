@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, isDevMode, signal, Type } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
 import { DesignerPickerComponent } from './designer-picker.component';
 import { DesignerResultsComponent } from './designer-results.component';
 import { DesignerStateService } from './designer-state.service';
@@ -6,7 +7,7 @@ import { DesignerStateService } from './designer-state.service';
 @Component({
   selector: 'web-designer-page',
   standalone: true,
-  imports: [DesignerPickerComponent, DesignerResultsComponent],
+  imports: [DesignerPickerComponent, DesignerResultsComponent, NgComponentOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="designer">
@@ -19,6 +20,9 @@ import { DesignerStateService } from './designer-state.service';
         <div class="results">
           <web-designer-results />
         </div>
+        @if (harnessComponent(); as harness) {
+          <ng-container *ngComponentOutlet="harness" />
+        }
       </section>
     </div>
 
@@ -69,6 +73,14 @@ export class DesignerPageComponent {
   readonly saveName = signal('Actividad diaria por vehículo');
   readonly shareOn = signal(true);
   readonly toast = signal<string | null>(null);
+
+  readonly harnessComponent = signal<Type<unknown> | null>(null);
+
+  constructor() {
+    if (isDevMode()) {
+      import('@web-portal/dev-harness').then((m) => this.harnessComponent.set(m.HarnessPanelComponent));
+    }
+  }
 
   onNameInput(event: Event): void {
     this.saveName.set((event.target as HTMLInputElement).value);

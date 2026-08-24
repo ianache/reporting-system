@@ -1,8 +1,4 @@
 import { Route } from '@angular/router';
-import { Component } from '@angular/core';
-
-@Component({ selector: 'web-placeholder', standalone: true, template: `<p>Pendiente</p>` })
-class PlaceholderComponent {}
 
 export const routes: Route[] = [
   {
@@ -20,5 +16,9 @@ export const routes: Route[] = [
     loadComponent: () => import('@web-portal/feature-admin').then((m) => m.AdminComponent),
     title: 'Modelo semántico · CL2 Reporting',
   },
-  { path: 'evidence', component: PlaceholderComponent, title: 'Evidencia PoC · CL2 Reporting' },
+  {
+    path: 'evidence',
+    loadComponent: () => import('@web-portal/feature-evidence').then((m) => m.EvidenceComponent),
+    title: 'Evidencia PoC · CL2 Reporting',
+  },
 ];

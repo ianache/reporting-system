@@ -12,7 +12,7 @@ export const routes: Route[] = [
   },
   {
     path: 'designer',
-    loadComponent: () => import('@web-portal/feature-designer').then((m) => m.DesignerPageComponent),
+    loadComponent: () => import('./designer-page-shell.component').then((m) => m.DesignerPageShellComponent),
     title: 'Designer · CL2 Reporting',
   },
   { path: 'admin', component: PlaceholderComponent, title: 'Modelo semántico · CL2 Reporting' },

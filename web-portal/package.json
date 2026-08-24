@@ -15,7 +15,12 @@
     "@angular/platform-server": "~22.0.4",
     "@angular/router": "~22.0.4",
     "@angular/ssr": "~22.0.4",
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "axios": "^1.6.0",
     "express": "^4.21.2",
+    "reflect-metadata": "^0.2.0",
     "rxjs": "~7.8.0"
   },
   "devDependencies": {
@@ -26,14 +31,19 @@
     "@angular/compiler-cli": "~22.0.4",
     "@angular/language-service": "~22.0.4",
     "@eslint/js": "^9.8.0",
+    "@nestjs/schematics": "^11.0.0",
+    "@nestjs/testing": "^11.0.0",
     "@nx/angular": "23.1.1",
     "@nx/devkit": "23.1.1",
     "@nx/eslint": "23.1.1",
     "@nx/eslint-plugin": "23.1.1",
     "@nx/jest": "23.1.1",
     "@nx/js": "23.1.1",
+    "@nx/nest": "^23.1.1",
+    "@nx/node": "23.1.1",
     "@nx/playwright": "23.1.1",
     "@nx/web": "23.1.1",
+    "@nx/webpack": "23.1.1",
     "@nx/workspace": "23.1.1",
     "@playwright/test": "^1.37.0",
     "@schematics/angular": "~22.0.4",
@@ -48,6 +58,7 @@
     "eslint-plugin-playwright": "^1.6.2",
     "jest": "~30.3.0",
     "jest-environment-jsdom": "~30.3.0",
+    "jest-environment-node": "~30.3.0",
     "jest-preset-angular": "~17.0.0",
     "jest-util": "~30.3.0",
     "jsdom": "^27.1.0",
@@ -57,6 +68,9 @@
     "ts-node": "10.9.1",
     "tslib": "^2.3.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.58.0"
+    "typescript-eslint": "^8.58.0",
+    "webpack": "^5.101.3",
+    "webpack-cli": "^7.0.0",
+    "webpack-dev-server": "^5.2.1"
   }
 }

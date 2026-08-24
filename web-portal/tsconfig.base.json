@@ -14,7 +14,13 @@
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "strict": false,
-    "paths": {}
+    "paths": {
+      "@web-portal/shared/semantic-types": [
+        "./libs/shared/semantic-types/src/index.ts"
+      ],
+      "@web-portal/design-tokens": ["./libs/web/design-tokens/src/index.ts"],
+      "@web-portal/mock-data": ["./libs/web/mock-data/src/index.ts"]
+    }
   },
   "exclude": ["node_modules", "tmp"]
 }

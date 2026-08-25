@@ -2,7 +2,7 @@
   "name": "feature-catalog",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/web/feature-catalog/src",
-  "prefix": "lib",
+  "prefix": "web",
   "projectType": "library",
   "tags": [],
   "targets": {

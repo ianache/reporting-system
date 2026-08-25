@@ -7,7 +7,9 @@ describe('DesignerPickerComponent', () => {
   let state: DesignerStateService;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [DesignerPickerComponent] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [DesignerPickerComponent],
+    }).compileComponents();
     fixture = TestBed.createComponent(DesignerPickerComponent);
     state = TestBed.inject(DesignerStateService);
     fixture.detectChanges();
@@ -16,12 +18,16 @@ describe('DesignerPickerComponent', () => {
   });
 
   it('renders a chip for each dimension of the selected dataset', () => {
-    const chips = fixture.nativeElement.querySelectorAll('[data-testid="dimension-chip"]');
+    const chips = fixture.nativeElement.querySelectorAll(
+      '[data-testid="dimension-chip"]',
+    );
     expect(chips.length).toBe(6);
   });
 
   it('clicking a dimension chip adds a query chip showing the dimension id', () => {
-    const chip: HTMLElement = fixture.nativeElement.querySelector('[data-testid="dimension-chip"] button');
+    const chip: HTMLElement = fixture.nativeElement.querySelector(
+      '[data-testid="dimension-chip"] button',
+    );
     chip.click();
     fixture.detectChanges();
 

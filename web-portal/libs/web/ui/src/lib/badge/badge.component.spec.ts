@@ -5,7 +5,9 @@ describe('BadgeComponent', () => {
   let fixture: ComponentFixture<BadgeComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [BadgeComponent] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [BadgeComponent],
+    }).compileComponents();
     fixture = TestBed.createComponent(BadgeComponent);
     fixture.componentRef.setInput('state', 'PASS');
     fixture.componentRef.setInput('tone', 'positive');

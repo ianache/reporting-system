@@ -8,7 +8,9 @@ describe('semantic-types', () => {
       dataset: 'vehicleActivity',
       dimensions: [{ id: 'vehicle.plate' }],
       metrics: [{ id: 'distance.total' }],
-      filters: [{ field: 'customer.id', operator: 'EQUALS', values: ['CUSTOMER-A1'] }],
+      filters: [
+        { field: 'customer.id', operator: 'EQUALS', values: ['CUSTOMER-A1'] },
+      ],
       sorts: [{ field: 'distance.total', direction: 'DESC' }],
     };
 

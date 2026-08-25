@@ -16,10 +16,14 @@ describe('DesignerStateService', () => {
 
   it('toggling a dimension adds and removes it from the query and resets run to idle', () => {
     service.toggleDimension('vehicle.plate');
-    expect(service.query().dimensions.map((d) => d.id)).toContain('vehicle.plate');
+    expect(service.query().dimensions.map((d) => d.id)).toContain(
+      'vehicle.plate',
+    );
 
     service.toggleDimension('vehicle.plate');
-    expect(service.query().dimensions.map((d) => d.id)).not.toContain('vehicle.plate');
+    expect(service.query().dimensions.map((d) => d.id)).not.toContain(
+      'vehicle.plate',
+    );
   });
 
   it('execute() transitions idle -> running -> done', async () => {
@@ -35,7 +39,10 @@ describe('DesignerStateService', () => {
 
   it('simulateAsync() transitions directly to async', () => {
     service.simulateAsync();
-    expect(service.run()).toEqual({ status: 'async', estimateLabel: expect.any(String) });
+    expect(service.run()).toEqual({
+      status: 'async',
+      estimateLabel: expect.any(String),
+    });
   });
 
   it('simulateError() transitions directly to error with the matching typed error', () => {

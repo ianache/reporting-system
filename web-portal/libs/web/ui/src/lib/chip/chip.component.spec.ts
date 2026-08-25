@@ -5,7 +5,9 @@ describe('ChipComponent', () => {
   let fixture: ComponentFixture<ChipComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [ChipComponent] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [ChipComponent],
+    }).compileComponents();
     fixture = TestBed.createComponent(ChipComponent);
     fixture.componentRef.setInput('label', 'Matrícula');
     fixture.componentRef.setInput('active', false);

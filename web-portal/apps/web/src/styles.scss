@@ -1,6 +1,7 @@
 @use '../../../libs/web/design-tokens/src/lib/tokens.scss';
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   background: var(--color-background);

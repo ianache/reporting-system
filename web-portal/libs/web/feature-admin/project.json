@@ -2,7 +2,7 @@
   "name": "feature-admin",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/web/feature-admin/src",
-  "prefix": "lib",
+  "prefix": "web",
   "projectType": "library",
   "tags": [],
   "targets": {

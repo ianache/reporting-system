@@ -26,7 +26,10 @@ import { DesignerStateService } from './designer-state.service';
 
       <p class="section-label">2 · DIMENSIONS</p>
       <div class="chip-row">
-        @for (dimension of state.currentDataset()?.dimensions ?? []; track dimension.id) {
+        @for (
+          dimension of state.currentDataset()?.dimensions ?? [];
+          track dimension.id
+        ) {
           <span data-testid="dimension-chip">
             <web-chip
               [label]="dimension.label"
@@ -39,7 +42,10 @@ import { DesignerStateService } from './designer-state.service';
 
       <p class="section-label">3 · METRICS</p>
       <div class="chip-row">
-        @for (metric of state.currentDataset()?.metrics ?? []; track metric.id) {
+        @for (
+          metric of state.currentDataset()?.metrics ?? [];
+          track metric.id
+        ) {
           <span data-testid="metric-chip">
             <web-chip
               [label]="metric.label"
@@ -52,7 +58,9 @@ import { DesignerStateService } from './designer-state.service';
 
       <p class="section-label">CANONICAL SEMANTIC QUERY</p>
       <div class="chip-row query-chips">
-        <span class="query-chip dataset">dataset: {{ state.query().dataset }}</span>
+        <span class="query-chip dataset"
+          >dataset: {{ state.query().dataset }}</span
+        >
         @for (dimension of state.query().dimensions; track dimension.id) {
           <span class="query-chip dimension">{{ dimension.id }}</span>
         }
@@ -62,18 +70,59 @@ import { DesignerStateService } from './designer-state.service';
       </div>
     </aside>
   `,
-  styles: [`
-    .picker { padding: 24px 22px; background: var(--color-surface); border-right: 1px solid var(--color-border); }
-    .section-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--color-accent); margin: 18px 0 10px; }
-    .dataset-list { display: flex; flex-direction: column; gap: 6px; }
-    .dataset-option { text-align: left; cursor: pointer; padding: 11px 13px; background: var(--color-surface); border: 1px solid var(--color-border); }
-    .dataset-option.active { border-color: var(--color-accent); }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .query-chip { font-family: var(--font-mono); font-size: 11.5px; padding: 5px 9px; }
-    .query-chip.dataset { background: var(--color-dark-surface); color: var(--color-surface); }
-    .query-chip.dimension { border: 1px solid var(--color-input-border); color: var(--color-text-primary); }
-    .query-chip.metric { border: 1px solid var(--color-accent); color: var(--color-accent); }
-  `],
+  styles: [
+    `
+      .picker {
+        padding: 24px 22px;
+        background: var(--color-surface);
+        border-right: 1px solid var(--color-border);
+      }
+      .section-label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        color: var(--color-accent);
+        margin: 18px 0 10px;
+      }
+      .dataset-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .dataset-option {
+        text-align: left;
+        cursor: pointer;
+        padding: 11px 13px;
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+      }
+      .dataset-option.active {
+        border-color: var(--color-accent);
+      }
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .query-chip {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        padding: 5px 9px;
+      }
+      .query-chip.dataset {
+        background: var(--color-dark-surface);
+        color: var(--color-surface);
+      }
+      .query-chip.dimension {
+        border: 1px solid var(--color-input-border);
+        color: var(--color-text-primary);
+      }
+      .query-chip.metric {
+        border: 1px solid var(--color-accent);
+        color: var(--color-accent);
+      }
+    `,
+  ],
 })
 export class DesignerPickerComponent {
   readonly state = inject(DesignerStateService);

@@ -5,9 +5,17 @@ describe('SemanticCatalogService', () => {
     const service = new SemanticCatalogService();
     const datasets = await service.listDatasets();
 
-    expect(datasets.map((d) => d.id)).toEqual(['vehicleActivity', 'tripSummary', 'alertSummary']);
+    expect(datasets.map((d) => d.id)).toEqual([
+      'vehicleActivity',
+      'tripSummary',
+      'alertSummary',
+    ]);
     const vehicleActivity = datasets[0];
-    expect(vehicleActivity.dimensions.map((d) => d.id)).toContain('vehicle.plate');
-    expect(vehicleActivity.metrics.map((m) => m.id)).toContain('distance.total');
+    expect(vehicleActivity.dimensions.map((d) => d.id)).toContain(
+      'vehicle.plate',
+    );
+    expect(vehicleActivity.metrics.map((m) => m.id)).toContain(
+      'distance.total',
+    );
   });
 });

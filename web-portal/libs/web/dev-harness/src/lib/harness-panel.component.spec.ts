@@ -7,20 +7,26 @@ describe('HarnessPanelComponent', () => {
   let state: DesignerStateService;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [HarnessPanelComponent] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [HarnessPanelComponent],
+    }).compileComponents();
     fixture = TestBed.createComponent(HarnessPanelComponent);
     state = TestBed.inject(DesignerStateService);
     fixture.detectChanges();
   });
 
   it('the "large historical → async" button simulates async', () => {
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="sim-async"]');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '[data-testid="sim-async"]',
+    );
     button.click();
     expect(state.run().status).toBe('async');
   });
 
   it('the "query timeout" button simulates the timeout error', () => {
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="sim-timeout"]');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '[data-testid="sim-timeout"]',
+    );
     button.click();
     const run = state.run();
     expect(run.status).toBe('error');

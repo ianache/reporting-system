@@ -2,7 +2,7 @@
   "name": "feature-designer",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/web/feature-designer/src",
-  "prefix": "lib",
+  "prefix": "web",
   "projectType": "library",
   "tags": [],
   "targets": {

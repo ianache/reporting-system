@@ -1,5 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { SemanticQuery, SemanticResult } from '@web-portal/shared/semantic-types';
+import {
+  SemanticQuery,
+  SemanticResult,
+} from '@web-portal/shared/semantic-types';
 import {
   CatalogDataset,
   ERROR_FIXTURES,
@@ -13,7 +16,12 @@ export type DesignerRunState =
   | { status: 'running'; cache: 'hit' | 'miss' }
   | { status: 'async'; estimateLabel: string }
   | { status: 'error'; error: TypedError }
-  | { status: 'done'; result: SemanticResult; cache: 'hit' | 'miss'; latencyLabel: string };
+  | {
+      status: 'done';
+      result: SemanticResult;
+      cache: 'hit' | 'miss';
+      latencyLabel: string;
+    };
 
 const INITIAL_QUERY: SemanticQuery = {
   dataset: 'vehicleActivity',
@@ -39,15 +47,22 @@ export class DesignerStateService {
   readonly datasets = this._datasets.asReadonly();
 
   readonly currentDataset = computed(() =>
-    this._datasets().find((d) => d.id === this._query().dataset)
+    this._datasets().find((d) => d.id === this._query().dataset),
   );
 
   constructor() {
-    this.catalog.listDatasets().then((datasets) => this._datasets.set(datasets));
+    this.catalog
+      .listDatasets()
+      .then((datasets) => this._datasets.set(datasets));
   }
 
   setDataset(id: string): void {
-    this._query.update((q) => ({ ...q, dataset: id, dimensions: [], metrics: [] }));
+    this._query.update((q) => ({
+      ...q,
+      dataset: id,
+      dimensions: [],
+      metrics: [],
+    }));
     this._run.set({ status: 'idle' });
   }
 
@@ -77,9 +92,11 @@ export class DesignerStateService {
 
   execute(cacheHit = false): void {
     this._run.set({ status: 'running', cache: cacheHit ? 'hit' : 'miss' });
-    this.queryService.execute(this._query(), { cacheHit }).then(({ result, cache, latencyLabel }) => {
-      this._run.set({ status: 'done', result, cache, latencyLabel });
-    });
+    this.queryService
+      .execute(this._query(), { cacheHit })
+      .then(({ result, cache, latencyLabel }) => {
+        this._run.set({ status: 'done', result, cache, latencyLabel });
+      });
   }
 
   reset(): void {

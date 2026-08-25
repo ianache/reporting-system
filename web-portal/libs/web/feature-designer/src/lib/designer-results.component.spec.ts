@@ -7,7 +7,9 @@ describe('DesignerResultsComponent', () => {
   let state: DesignerStateService;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [DesignerResultsComponent] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [DesignerResultsComponent],
+    }).compileComponents();
     fixture = TestBed.createComponent(DesignerResultsComponent);
     state = TestBed.inject(DesignerStateService);
     fixture.detectChanges();
@@ -43,6 +45,25 @@ describe('DesignerResultsComponent', () => {
     await new Promise((resolve) => setTimeout(resolve, 450));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="result-row"]').length).toBe(8);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="result-row"]')
+        .length,
+    ).toBe(8);
+  });
+
+  it('formats raw metric values at render time via the columnValue pipe', async () => {
+    state.toggleDimension('vehicle.plate');
+    state.toggleMetric('distance.total');
+    state.execute(true);
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    fixture.detectChanges();
+
+    const firstRow = fixture.nativeElement.querySelector(
+      '[data-testid="result-row"]',
+    );
+    // The service hands over the raw number 412.4; the unit and precision are
+    // applied here, in the template.
+    expect(firstRow.textContent).toContain('ABC-1234');
+    expect(firstRow.textContent).toContain('412.4 km');
   });
 });

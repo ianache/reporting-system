@@ -143,7 +143,7 @@ describe('HealthController', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to confirm it fails**
+- [ ] **Step 4: Run it to confirm it fails**
 
 ```bash
 pnpm nx test bff
@@ -151,7 +151,7 @@ pnpm nx test bff
 
 Expected: FAIL — `Cannot find module './health.controller'`.
 
-- [ ] **Step 3: Implement the health controller**
+- [ ] **Step 5: Implement the health controller**
 
 Create `web-portal/apps/bff/src/app/health.controller.ts`:
 
@@ -172,11 +172,11 @@ export class HealthController {
 }
 ```
 
-- [ ] **Step 4: Register the controller**
+- [ ] **Step 6: Register the controller**
 
 Modify `web-portal/apps/bff/src/app/app.module.ts` to add `HealthController` to the module's `controllers` array (alongside the default-generated `AppController`, which can stay or be removed — remove it and its spec/service files if unused, to keep the app minimal per this plan's scope).
 
-- [ ] **Step 5: Run the test to confirm it passes**
+- [ ] **Step 7: Run the test to confirm it passes**
 
 ```bash
 pnpm nx test bff
@@ -184,7 +184,7 @@ pnpm nx test bff
 
 Expected: PASS.
 
-- [ ] **Step 6: Run the app and confirm the endpoint responds**
+- [ ] **Step 8: Run the app and confirm the endpoint responds**
 
 ```bash
 pnpm nx serve bff &
@@ -195,7 +195,7 @@ kill %1
 
 Expected: `HTTP/1.1 200 OK` with body `{"status":"ok"}`.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 9: Commit**
 
 ```bash
 git add apps/bff

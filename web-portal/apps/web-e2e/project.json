@@ -1,0 +1,18 @@
+{
+  "name": "web-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/web-e2e/src",
+  "implicitDependencies": ["web"],
+  "// targets": "to see all targets run: nx show project web-e2e --web",
+  "targets": {
+    "e2e": {
+      "// options.env.NODE_OPTIONS": "Workaround for an upstream nx@23.1.1 bug: playwright.config.mts is deliberately ESM, and when Playwright loads it, the import chain (@nx/playwright/preset -> @nx/devkit -> nx's native module loader) runs through Node's ESM-CJS interop path, where two spots in nx's own code (nx/dist/src/native/index.js:169, @nx/devkit/dist/src/utils/package-json.js:503) call require() assuming classic CJS semantics that don't hold there, crashing with a TypeError before any test runs. Preloading '@nx/playwright/preset' here (a real CJS require via NODE_OPTIONS, before Playwright starts) populates Node's real module cache first, so the broken interop path just returns the cached module instead of re-executing the buggy code. Confirmed nx@23.1.1 is the current latest stable release (no fix available yet) -- remove this once nx ships one. Uses the bare package specifier (not a relative script path) so it resolves the same way regardless of which cwd nx/Playwright spawn this process from.",
+      "options": {
+        "env": {
+          "NODE_OPTIONS": "--require @nx/playwright/preset"
+        }
+      }
+    }
+  }
+}

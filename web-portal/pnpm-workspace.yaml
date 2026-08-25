@@ -1,0 +1,5 @@
+autoInstallPeers: true
+allowBuilds:
+  nx: true
+  unrs-resolver: false
+  '@nestjs/core': false

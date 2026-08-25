@@ -1,0 +1,38 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "rootDir": ".",
+    "sourceMap": true,
+    "declaration": false,
+    "moduleResolution": "bundler",
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "es2015",
+    "module": "esnext",
+    "lib": ["es2020", "dom"],
+    "skipLibCheck": true,
+    "skipDefaultLibCheck": true,
+    "strict": false,
+    "paths": {
+      "@web-portal/shared/semantic-types": [
+        "./libs/shared/semantic-types/src/index.ts"
+      ],
+      "@web-portal/design-tokens": ["./libs/web/design-tokens/src/index.ts"],
+      "@web-portal/mock-data": ["./libs/web/mock-data/src/index.ts"],
+      "@web-portal/ui": ["./libs/web/ui/src/index.ts"],
+      "@web-portal/feature-catalog": [
+        "./libs/web/feature-catalog/src/index.ts"
+      ],
+      "@web-portal/feature-designer": [
+        "./libs/web/feature-designer/src/index.ts"
+      ],
+      "@web-portal/dev-harness": ["./libs/web/dev-harness/src/index.ts"],
+      "@web-portal/feature-admin": ["./libs/web/feature-admin/src/index.ts"],
+      "@web-portal/feature-evidence": [
+        "./libs/web/feature-evidence/src/index.ts"
+      ]
+    }
+  },
+  "exclude": ["node_modules", "tmp"]
+}

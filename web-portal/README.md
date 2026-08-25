@@ -38,7 +38,7 @@ pnpm nx e2e web-e2e              # Playwright, against apps/web
 
 ```bash
 pnpm nx build web --configuration=production
-pnpm nx build bff --configuration=production
+pnpm nx build bff
 ```
 
 ## Project layout
